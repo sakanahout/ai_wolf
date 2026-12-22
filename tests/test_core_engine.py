@@ -405,6 +405,9 @@ class CoreEngineTests(unittest.TestCase):
             self.engine.cast_vote(self.game, Action(player.seat, "abstain"))
         self.assertEqual(self.game.round_number, 2)
         self.assertIn(self.game.phase, {Phase.NIGHT_GUARD, Phase.NIGHT_WOLF})
+        summary = next(e for e in self.game.events if e["type"] == "vote_resolved")
+        self.assertEqual(summary["abstentions"], 8)
+        self.assertNotIn("votes", summary)
 
 
     def test_guard_target_is_not_emitted_to_public_events(self):
