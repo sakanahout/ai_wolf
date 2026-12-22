@@ -445,5 +445,47 @@ class CoreEngineTests(unittest.TestCase):
         self.assertEqual(len(game12.players), 12)
         self.assertEqual(sum(board12.role_counts.values()), 12)
 
+
+    def test_v1_allows_two_pk_rounds_then_no_exile(self):
+        self.game.rules = RulesConfig(tie_policy="revote")
+        self.game.phase = Phase.DAY_VOTE
+        def submit_tie():
+            for seat in range(3):
+                self.engine.cast_vote(self.game, Action(seat, "vote", 6))
+            for seat in range(3, 6):
+                self.engine.cast_vote(self.game, Action(seat, "vote", 7))
+            self.engine.cast_vote(self.game, Action(6, "abstain"))
+            self.engine.cast_vote(self.game, Action(7, "abstain"))
+        submit_tie()
+        self.assertEqual(self.game.phase, Phase.TIE_RESOLUTION)
+        self.assertEqual(self.game.tie_revote_count, 1)
+        self.game.phase = Phase.TIE_RESOLUTION
+        submit_tie()
+        self.assertEqual(self.game.phase, Phase.TIE_RESOLUTION)
+        self.assertEqual(self.game.tie_revote_count, 2)
+        self.game.phase = Phase.TIE_RESOLUTION
+        submit_tie()
+        self.assertEqual(self.game.phase, Phase.NIGHT_WOLF)
+        self.assertEqual(self.game.tie_revote_count, 0)
+        self.assertEqual(sum(not p.alive for p in self.game.players), 0)
+
+    def test_v1_night_death_does_not_trigger_hunter_shot(self):
+        hunter = next(p for p in self.game.players if p.role == Role.HUNTER)
+        self.game.phase = Phase.NIGHT_RESOLUTION
+        self.game.wolf_target = hunter.seat
+        self.engine.resolve_night(self.game)
+        self.assertEqual(self.game.phase, Phase.MORNING)
+        self.assertIsNone(self.game.pending_hunter)
+        self.assertTrue(hunter.hunter_shot_available)
+
+    def test_public_exile_event_never_contains_role(self):
+        self.game.phase = Phase.DAY_VOTE
+        for seat in range(7):
+            self.engine.cast_vote(self.game, Action(seat, "vote", 7))
+        self.engine.cast_vote(self.game, Action(7, "abstain"))
+        exile_events = [e for e in self.game.events if e["type"] == "player_exiled"]
+        self.assertTrue(exile_events)
+        self.assertNotIn("role", exile_events[-1])
+
 if __name__ == "__main__":
     unittest.main()
