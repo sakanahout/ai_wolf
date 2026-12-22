@@ -7,6 +7,8 @@ routes every accepted command through RuleEngine. Persistence and transport
 (FastAPI/WebSocket) are intentionally separate adapters.
 """
 from secrets import token_urlsafe
+from hashlib import sha256
+import json
 from typing import Any
 
 from core_engine import (
@@ -27,7 +29,7 @@ class GameApplication:
         self.engine = RuleEngine()
         self.games: dict[str, GameState] = {}
         self.sessions: dict[str, tuple[str, int]] = {}
-        self.idempotency: dict[tuple[str, str], dict[str, Any]] = {}
+        self.idempotency: dict[tuple[str, str], tuple[str, dict[str, Any]]] = {}
 
     def create(self, game_id: str, names: list[str], human_seat: int = 0,
                board: BoardConfig | None = None,
@@ -141,8 +143,19 @@ class GameApplication:
             raise ApplicationError("IDEMPOTENCY_KEY_REQUIRED", "缺少幂等键")
         game, actor_seat = self._authenticate(game_id, session)
         cache_key = (session, idempotency_key)
+        fingerprint = sha256(json.dumps(
+            {"game_id": game_id, "action_type": action_type,
+             "target_seat": target_seat}, sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")).hexdigest()
         if cache_key in self.idempotency:
-            return self.idempotency[cache_key]
+            previous_fingerprint, previous_result = self.idempotency[cache_key]
+            if previous_fingerprint != fingerprint:
+                raise ApplicationError(
+                    "IDEMPOTENCY_KEY_REUSED",
+                    "同一个幂等键不能用于不同操作",
+                )
+            return dict(previous_result)
         allowed = self.legal_actions(game, actor_seat)
         descriptor = next((a for a in allowed if a["type"] == action_type), None)
         if descriptor is None:
@@ -171,5 +184,5 @@ class GameApplication:
             raise ApplicationError("ACTION_REJECTED", str(exc)) from exc
         result = {"accepted": True, "phase": game.phase.value,
                   "round": game.round_number}
-        self.idempotency[cache_key] = result
+        self.idempotency[cache_key] = (fingerprint, dict(result))
         return result
