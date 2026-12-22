@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+import random
 import asyncio
 from fastapi import FastAPI, HTTPException, Header
 from fastapi.responses import FileResponse
@@ -37,7 +38,7 @@ class ActionRequest(BaseModel):
 
 
 class SpeechRequest(BaseModel):
-    content: str = Field(min_length=1, max_length=1000)
+    content: str = Field(min_length=1, max_length=60)
 
 
 def fail(exc: ApplicationError):
@@ -113,7 +114,9 @@ async def advance_ai(game_id: str):
 @app.post("/api/games")
 async def start_game(req: StartRequest):
     game_id = uuid.uuid4().hex[:10]
-    names = [req.name.strip() or "旅人"] + [f"{ai.model} · AI-{i}" for i in range(1, 8)]
+    ai_names = [f"{ai.model} · AI-{i}" for i in range(1, 8)]
+    random.shuffle(ai_names)
+    names = [req.name.strip() or "旅人"] + ai_names
     try:
         created = games.create(game_id, names, human_seat=0)
         games.engine.begin_night(games.games[game_id])
