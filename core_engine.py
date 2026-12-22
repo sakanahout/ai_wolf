@@ -253,7 +253,7 @@ class RuleEngine:
         game.private_events.append({"type": "guard_protect", "viewer": actor.seat,
                                     "target": target.seat, "round": game.round_number})
         game.emit("guard_protection_selected", seat=target.seat)
-        self._set_night_phase(game, Phase.NIGHT_WOLF)
+        self._set_night_phase(game, Phase.NIGHT_GUARD)
 
     def wolf_vote(self, game: GameState, action: Action) -> None:
         self._require_phase(game, Phase.NIGHT_WOLF)
@@ -349,7 +349,7 @@ class RuleEngine:
                 game.emit("witch_action_recorded", action=kind)
                 return
 
-        self._set_night_phase(game, Phase.NIGHT_RESOLUTION)
+        self._set_night_phase(game, Phase.NIGHT_WITCH)
 
     def resolve_night(self, game: GameState) -> list[int]:
         self._require_phase(game, Phase.NIGHT_RESOLUTION)
