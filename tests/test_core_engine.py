@@ -294,5 +294,40 @@ class CoreEngineTests(unittest.TestCase):
         self.assertTrue(wolf_victim.alive)
 
 
+    def test_night_scheduler_skips_guard_when_none_alive(self):
+        for p in self.game.players:
+            if p.role == Role.GUARD:
+                p.alive = False
+        self.game.phase = Phase.MORNING
+        self.engine.begin_night(self.game)
+        self.assertEqual(self.game.phase, Phase.NIGHT_WOLF)
+        self.assertTrue(any(e["type"] == "night_phase_skipped"
+                            and e["skipped"] == Phase.NIGHT_GUARD.value
+                            for e in self.game.events))
+
+    def test_night_scheduler_skips_eliminated_seer_after_wolf_votes(self):
+        seer = next(p for p in self.game.players if p.role == Role.SEER)
+        seer.alive = False
+        wolves = [p for p in self.game.players if p.role == Role.WOLF]
+        target = next(p for p in self.game.players if p.alive and p.role != Role.WOLF)
+        self.game.phase = Phase.NIGHT_WOLF
+        for wolf in wolves:
+            self.engine.wolf_vote(
+                self.game, Action(wolf.seat, "wolf_vote", target.seat)
+            )
+        self.assertEqual(self.game.phase, Phase.NIGHT_WITCH)
+
+    def test_night_scheduler_skips_eliminated_witch_to_resolution(self):
+        witch = next(p for p in self.game.players if p.role == Role.WITCH)
+        witch.alive = False
+        self.game.phase = Phase.NIGHT_SEER
+        seer = next(p for p in self.game.players if p.role == Role.SEER)
+        target = next(p for p in self.game.players if p.alive and p.seat != seer.seat)
+        self.engine.seer_check(
+            self.game, Action(seer.seat, "seer_check", target.seat)
+        )
+        self.assertEqual(self.game.phase, Phase.NIGHT_RESOLUTION)
+
+
 if __name__ == "__main__":
     unittest.main()
