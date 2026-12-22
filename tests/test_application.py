@@ -80,5 +80,28 @@ class GameApplicationTests(unittest.TestCase):
         self.assertEqual(view["wolf_teammates"], [])
 
 
+
+    def test_ai_action_interface_rejects_human_seat(self):
+        with self.assertRaises(ApplicationError) as ctx:
+            self.app.submit_ai_action("app-test", 0, "abstain")
+        self.assertEqual(ctx.exception.code, "AI_SEAT_REQUIRED")
+
+    def test_ai_action_must_be_in_authorized_legal_action_projection(self):
+        wolf = next(p for p in self.game.players if p.role.value == "狼人")
+        target = next(p for p in self.game.players if p.alive and p.role.value != "狼人")
+        self.game.phase = Phase.NIGHT_WOLF
+        result = self.app.submit_ai_action("app-test", wolf.seat, "wolf_vote", target.seat)
+        self.assertTrue(result["accepted"])
+        with self.assertRaises(ApplicationError) as ctx:
+            self.app.submit_ai_action("app-test", wolf.seat, "seer_check", target.seat)
+        self.assertEqual(ctx.exception.code, "ACTION_NOT_ALLOWED")
+
+    def test_authenticated_speech_submission_uses_session_seat(self):
+        self.game.phase = Phase.MORNING
+        self.app.start_day_speech("app-test")
+        result = self.app.submit_speech("app-test", self.session, "我先陈述观察。")
+        self.assertTrue(result["accepted"])
+        self.assertEqual(self.game.speeches[0]["seat"], 0)
+
 if __name__ == "__main__":
     unittest.main()
