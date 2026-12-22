@@ -246,3 +246,52 @@ class GameApplication:
                                     if game.phase == Phase.DAY_SPEECH
                                     and game.speech_cursor < len(game.speech_order)
                                     else None)}
+
+
+    def submit_ai_action(self, game_id: str, seat: int,
+                         action_type: str, target_seat: int | None = None) -> dict[str, Any]:
+        game = self.games.get(game_id)
+        if game is None:
+            raise ApplicationError("GAME_NOT_FOUND", "游戏不存在")
+        actor = game.player(seat)
+        if actor.is_human:
+            raise ApplicationError("AI_SEAT_REQUIRED", "真人席位不能使用AI内部接口")
+        allowed = self.legal_actions(game, seat)
+        descriptor = next((a for a in allowed if a["type"] == action_type), None)
+        if descriptor is None:
+            raise ApplicationError("ACTION_NOT_ALLOWED", "AI操作不在允许列表中")
+        if "target_options" in descriptor and target_seat not in descriptor["target_options"]:
+            raise ApplicationError("INVALID_TARGET", "AI目标不合法")
+        if "target_options" not in descriptor and target_seat is not None:
+            raise ApplicationError("INVALID_TARGET", "该AI操作不应包含目标")
+        command = Action(seat, action_type, target_seat)
+        try:
+            if action_type.startswith("guard_"):
+                self.engine.guard_action(game, command)
+            elif action_type == "wolf_vote":
+                self.engine.wolf_vote(game, command)
+            elif action_type == "seer_check":
+                self.engine.seer_check(game, command)
+            elif action_type.startswith("witch_"):
+                self.engine.witch_action(game, command)
+            elif action_type.startswith("hunter_"):
+                self.engine.hunter_shoot(game, command)
+            elif action_type in {"vote", "abstain"}:
+                self.engine.cast_vote(game, command)
+            else:
+                raise ApplicationError("ACTION_NOT_ALLOWED", "未知AI操作")
+        except ValueError as exc:
+            raise ApplicationError("ACTION_REJECTED", str(exc)) from exc
+        return {"accepted": True, "phase": game.phase.value, "round": game.round_number}
+
+    def submit_ai_speech(self, game_id: str, seat: int, content: str) -> dict[str, Any]:
+        game = self.games.get(game_id)
+        if game is None:
+            raise ApplicationError("GAME_NOT_FOUND", "游戏不存在")
+        if game.player(seat).is_human:
+            raise ApplicationError("AI_SEAT_REQUIRED", "真人席位不能使用AI发言接口")
+        try:
+            self.engine.submit_speech(game, seat, content)
+        except ValueError as exc:
+            raise ApplicationError("SPEECH_REJECTED", str(exc)) from exc
+        return {"accepted": True, "phase": game.phase.value}
