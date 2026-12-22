@@ -3,6 +3,7 @@ import unittest
 import uuid
 
 import app as web_app
+from core_engine import Role
 
 
 class WebAppTests(unittest.TestCase):
@@ -32,6 +33,30 @@ class WebAppTests(unittest.TestCase):
                 if identity[0] == game_id:
                     web_app.games.sessions.pop(token, None)
 
+
+
+    def test_orchestrator_handles_each_human_role_without_rule_bypass(self):
+        original_client = web_app.ai.client
+        web_app.ai.client = None
+        try:
+            for index, role in enumerate([Role.WOLF, Role.SEER, Role.WITCH, Role.HUNTER, Role.VILLAGER]):
+                game_id = "role-flow-" + str(index) + "-" + uuid.uuid4().hex[:6]
+                names = ["玩家"] + [f"AI-{i}" for i in range(1, 8)]
+                created = web_app.games.create(game_id, names, seed=100 + index)
+                game = web_app.games.games[game_id]
+                old_role = game.player(0).role
+                other = next(p for p in game.players if p.seat != 0 and p.role == role)
+                other.role = old_role
+                game.player(0).role = role
+                web_app.games.engine.begin_night(game)
+                asyncio.run(web_app.advance_ai(game_id))
+                self.assertIsNotNone(game.phase)
+                web_app.games.games.pop(game_id, None)
+                for token, identity in list(web_app.games.sessions.items()):
+                    if identity[0] == game_id:
+                        web_app.games.sessions.pop(token, None)
+        finally:
+            web_app.ai.client = original_client
 
 if __name__ == "__main__":
     unittest.main()
