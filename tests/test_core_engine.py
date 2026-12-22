@@ -149,5 +149,54 @@ class CoreEngineTests(unittest.TestCase):
 
 
 
+    def test_begin_night_enters_guard_phase_when_guard_is_alive(self):
+        guard = self.game.players[0]
+        guard.role = Role.GUARD
+        self.game.phase = Phase.MORNING
+        self.engine.begin_night(self.game)
+        self.assertEqual(self.game.phase, Phase.NIGHT_GUARD)
+
+    def test_guard_can_protect_self_and_protection_blocks_wolf_death(self):
+        guard = self.game.players[0]
+        guard.role = Role.GUARD
+        target = guard
+        self.game.phase = Phase.NIGHT_GUARD
+        self.engine.guard_action(
+            self.game, Action(guard.seat, "guard_protect", target.seat)
+        )
+        self.assertEqual(self.game.phase, Phase.NIGHT_WOLF)
+        self.game.wolf_target = target.seat
+        self.game.phase = Phase.NIGHT_RESOLUTION
+        deaths = self.engine.resolve_night(self.game)
+        self.assertNotIn(target.seat, deaths)
+        self.assertTrue(target.alive)
+
+    def test_guard_cannot_protect_same_player_on_consecutive_nights(self):
+        guard = self.game.players[0]
+        guard.role = Role.GUARD
+        target = self.game.players[1]
+        guard.last_guard_target = target.seat
+        self.game.phase = Phase.NIGHT_GUARD
+        with self.assertRaises(ValueError):
+            self.engine.guard_action(
+                self.game, Action(guard.seat, "guard_protect", target.seat)
+            )
+
+    def test_non_guard_cannot_use_guard_skill(self):
+        non_guard = next(p for p in self.game.players if p.role != Role.GUARD)
+        self.game.phase = Phase.NIGHT_GUARD
+        with self.assertRaises(ValueError):
+            self.engine.guard_action(
+                self.game, Action(non_guard.seat, "guard_protect", 0)
+            )
+
+    def test_guard_skip_advances_to_wolf_phase(self):
+        guard = self.game.players[0]
+        guard.role = Role.GUARD
+        self.game.phase = Phase.NIGHT_GUARD
+        self.engine.guard_action(self.game, Action(guard.seat, "guard_skip"))
+        self.assertEqual(self.game.phase, Phase.NIGHT_WOLF)
+
+
 if __name__ == "__main__":
     unittest.main()
