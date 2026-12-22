@@ -185,6 +185,8 @@ class RuleEngine:
                             Phase.EXILE_RESOLUTION, Phase.HUNTER_RESOLUTION)
         game.wolf_target = None
         game.night_deaths = []
+        for player in game.players:
+            player.wolf_votes.clear()
         game.votes.clear()
         game.phase = Phase.NIGHT_WOLF
         game.emit("phase_changed", phase=game.phase.value)
@@ -245,7 +247,7 @@ class RuleEngine:
                 raise ValueError("当前规则不允许女巫自救")
             actor.antidote_available = False
             game.private_events.append({"type": "witch_save", "viewer": actor.seat,
-                                        "target": game.wolf_target})
+                                        "target": game.wolf_target, "round": game.round_number})
         elif kind == "witch_poison":
             if not actor.poison_available:
                 raise ValueError("毒药已经使用")
@@ -275,7 +277,16 @@ class RuleEngine:
             game.player(seat).alive = False
         game.night_deaths = sorted(set(deaths))
         game.emit("night_resolved", deaths=list(game.night_deaths))
-        game.phase = Phase.MORNING
+        dead_hunter = next((p for p in game.players
+                            if p.role == Role.HUNTER and not p.alive
+                            and p.hunter_shot_available
+                            and ((p.seat in game.night_deaths)
+                                 and (p.seat not in poisoned or game.rules.hunter_can_shoot_on_poison_death))), None)
+        if dead_hunter is not None:
+            game.pending_hunter = dead_hunter.seat
+            game.phase = Phase.HUNTER_RESOLUTION
+        else:
+            game.phase = Phase.MORNING
         self.check_winner(game)
         return game.night_deaths
 
