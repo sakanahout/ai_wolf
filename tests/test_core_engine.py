@@ -1,0 +1,97 @@
+import unittest
+
+from core_engine import (
+    Action, BoardConfig, CLASSIC_8, Phase, Role, RuleEngine,
+    RulesConfig, create_game,
+)
+
+
+class CoreEngineTests(unittest.TestCase):
+    def setUp(self):
+        self.engine = RuleEngine()
+        self.names = [f"Seat-{i}" for i in range(8)]
+        self.game = create_game("test", self.names, seed=7)
+
+    def test_classic_board_has_eight_roles(self):
+        CLASSIC_8.validate()
+        self.assertEqual(sum(CLASSIC_8.role_counts.values()), 8)
+        self.assertEqual(len(self.game.players), 8)
+
+    def test_seat_zero_is_valid(self):
+        self.assertEqual(self.game.player(0).seat, 0)
+
+    def test_role_deck_matches_configuration(self):
+        roles = [p.role for p in self.game.players]
+        for role, count in CLASSIC_8.role_counts.items():
+            self.assertEqual(roles.count(role), count)
+
+    def test_board_rejects_mismatched_role_count(self):
+        board = BoardConfig("bad", 8, {Role.WOLF: 2, Role.VILLAGER: 2})
+        with self.assertRaises(ValueError):
+            board.validate()
+
+    def test_dead_player_cannot_vote(self):
+        voter = self.game.players[0]
+        voter.alive = False
+        self.game.phase = Phase.DAY_VOTE
+        with self.assertRaises(ValueError):
+            self.engine.cast_vote(self.game, Action(0, "abstain"))
+
+    def test_vote_rejects_self_target(self):
+        self.game.phase = Phase.DAY_VOTE
+        with self.assertRaises(ValueError):
+            self.engine.cast_vote(self.game, Action(0, "vote", 0))
+
+    def test_vote_rejects_duplicate_submission(self):
+        self.game.phase = Phase.DAY_VOTE
+        self.engine.cast_vote(self.game, Action(0, "abstain"))
+        with self.assertRaises(ValueError):
+            self.engine.cast_vote(self.game, Action(0, "abstain"))
+
+    def test_seer_cannot_act_as_another_role(self):
+        seer = next(p for p in self.game.players if p.role == Role.SEER)
+        target = next(p for p in self.game.players if p.seat != seer.seat)
+        self.game.phase = Phase.NIGHT_SEER
+        result = self.engine.seer_check(self.game, Action(seer.seat, "seer_check", target.seat))
+        self.assertIn(result, {"狼人阵营", "好人阵营"})
+
+    def test_seer_result_is_not_written_to_public_events(self):
+        seer = next(p for p in self.game.players if p.role == Role.SEER)
+        target = next(p for p in self.game.players if p.seat != seer.seat)
+        self.game.phase = Phase.NIGHT_SEER
+        self.engine.seer_check(self.game, Action(seer.seat, "seer_check", target.seat))
+        self.assertFalse(any(e["type"] == "seer_result" for e in self.game.events))
+        self.assertTrue(any(e["type"] == "seer_result" for e in self.game.private_events))
+
+    def test_wolf_cannot_attack_teammate(self):
+        wolves = [p for p in self.game.players if p.role == Role.WOLF]
+        self.game.phase = Phase.NIGHT_WOLF
+        with self.assertRaises(ValueError):
+            self.engine.wolf_vote(self.game, Action(wolves[0].seat, "wolf_vote", wolves[1].seat))
+
+    def test_witch_potion_charges_are_one_use(self):
+        witch = next(p for p in self.game.players if p.role == Role.WITCH)
+        target = next(p for p in self.game.players if p.seat != witch.seat)
+        self.game.phase = Phase.NIGHT_WITCH
+        self.game.wolf_target = target.seat
+        self.engine.witch_action(self.game, Action(witch.seat, "witch_poison", target.seat))
+        with self.assertRaises(ValueError):
+            self.engine.witch_action(self.game, Action(witch.seat, "witch_poison", target.seat))
+
+    def test_wolves_win_at_parity(self):
+        for p in self.game.players:
+            p.alive = p.role == Role.WOLF or p.seat == next(
+                x.seat for x in self.game.players if x.role != Role.WOLF
+            )
+        self.assertEqual(self.engine.check_winner(self.game), "狼人阵营")
+        self.assertEqual(self.game.phase, Phase.FINISHED)
+
+    def test_good_side_wins_when_last_wolf_dies(self):
+        for p in self.game.players:
+            if p.role == Role.WOLF:
+                p.alive = False
+        self.assertEqual(self.engine.check_winner(self.game), "好人阵营")
+
+
+if __name__ == "__main__":
+    unittest.main()
