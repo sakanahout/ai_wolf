@@ -341,7 +341,9 @@ class RuleEngine:
             raise ValueError("当前猎人不能发动技能")
         if action.action_type == "hunter_skip" and game.rules.hunter_may_abstain:
             game.pending_hunter = None
-            game.phase = Phase.NIGHT_WOLF
+            self.check_winner(game)
+            if game.winner is None:
+                game.phase = Phase.NIGHT_WOLF
             return None
         if action.action_type != "hunter_shot":
             raise ValueError("未知猎人操作")
@@ -356,6 +358,9 @@ class RuleEngine:
         return target.seat
 
     def check_winner(self, game: GameState) -> Optional[str]:
+        # Death-triggered abilities (notably the Hunter shot) resolve before victory.
+        if game.pending_hunter is not None:
+            return None
         wolves = sum(p.alive and p.role == Role.WOLF for p in game.players)
         good = sum(p.alive and p.role != Role.WOLF for p in game.players)
         if wolves == 0:
