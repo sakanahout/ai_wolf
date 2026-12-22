@@ -23,6 +23,7 @@ class Role(str, Enum):
 class Phase(str, Enum):
     LOBBY = "lobby"
     ROLE_REVEAL = "role_reveal"
+    NIGHT_GUARD = "night_guard"
     NIGHT_WOLF = "night_wolf"
     NIGHT_SEER = "night_seer"
     NIGHT_WITCH = "night_witch"
@@ -106,6 +107,7 @@ class GameState:
     round_number: int = 1
     winner: Optional[str] = None
     wolf_target: Optional[int] = None
+    guard_target: Optional[int] = None
     night_deaths: list[int] = field(default_factory=list)
     pending_hunter: Optional[int] = None
     votes: dict[int, Optional[int]] = field(default_factory=dict)
@@ -188,14 +190,36 @@ class RuleEngine:
         if game.phase != Phase.ROLE_REVEAL:
             game.round_number += 1
         game.wolf_target = None
+        game.guard_target = None
         game.night_deaths = []
         game.tied_candidates = []
         for player in game.players:
             player.wolf_votes.clear()
         game.votes.clear()
-        game.phase = Phase.NIGHT_WOLF
+        has_living_guard = any(p.alive and p.role == Role.GUARD for p in game.players)
+        game.phase = Phase.NIGHT_GUARD if has_living_guard else Phase.NIGHT_WOLF
         game.emit("phase_changed", phase=game.phase.value)
         return game.phase
+
+    def guard_action(self, game: GameState, action: Action) -> None:
+        self._require_phase(game, Phase.NIGHT_GUARD)
+        actor = self._living_actor(game, action.actor_seat, Role.GUARD)
+        if action.action_type == "guard_skip":
+            game.phase = Phase.NIGHT_WOLF
+            game.emit("phase_changed", phase=game.phase.value)
+            return
+        if action.action_type != "guard_protect":
+            raise ValueError("未知守卫操作")
+        target = self._target(game, actor, action.target_seat, allow_self=True)
+        if actor.last_guard_target == target.seat:
+            raise ValueError("守卫不能连续两夜守护同一玩家")
+        actor.last_guard_target = target.seat
+        game.guard_target = target.seat
+        game.private_events.append({"type": "guard_protect", "viewer": actor.seat,
+                                    "target": target.seat, "round": game.round_number})
+        game.emit("guard_protection_selected", seat=target.seat)
+        game.phase = Phase.NIGHT_WOLF
+        game.emit("phase_changed", phase=game.phase.value)
 
     def wolf_vote(self, game: GameState, action: Action) -> None:
         self._require_phase(game, Phase.NIGHT_WOLF)
@@ -273,8 +297,10 @@ class RuleEngine:
 
     def resolve_night(self, game: GameState) -> list[int]:
         self._require_phase(game, Phase.NIGHT_RESOLUTION)
-        saved = any(e.get("type") == "witch_save" and e.get("round", game.round_number) == game.round_number
-                    for e in game.private_events)
+        saved_by_witch = any(e.get("type") == "witch_save" and e.get("round", game.round_number) == game.round_number
+                              for e in game.private_events)
+        saved_by_guard = game.guard_target == game.wolf_target and game.guard_target is not None
+        saved = saved_by_witch or saved_by_guard
         poisoned = [e["target"] for e in game.private_events
                     if e.get("type") == "witch_poison" and e.get("round") == game.round_number]
         deaths: list[int] = []
