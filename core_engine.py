@@ -443,6 +443,8 @@ class RuleEngine:
         for target in game.votes.values():
             if target is not None:
                 counts[target] = counts.get(target, 0) + 1
+        abstentions = sum(1 for target in game.votes.values() if target is None)
+        game.emit("vote_resolved", counts={str(seat): count for seat, count in counts.items()}, abstentions=abstentions)
         game.votes.clear()
         if not counts:
             game.tied_candidates = []
