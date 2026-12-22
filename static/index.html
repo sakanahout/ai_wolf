@@ -125,26 +125,40 @@ select,input,textarea{background:#1b1118;border:1px solid #9c7047;color:#f2e4d3}
 <footer id="bottom"><section class="box" id="actionBox"><div class="actionTitle" id="actionTitle">行动区 · 等待开始</div><div id="actionControls"><span style="color:#c4b4b4;font-size:12px">进入酒馆后开始游戏</span></div></section><section class="box side" style="display:flex;flex-direction:column;justify-content:center"><h3>酒馆纪事</h3><div id="miniLog" style="font-size:10px;color:#d8c8c4;max-height:54px;overflow:hidden">今夜，静候旅人入座。</div></section></footer>
 </div>
 <script>
-let gameId=null,last=null;const $=id=>document.getElementById(id);
-async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.detail||'请求失败');return d}
-function setAction(g){
- const c=$('actionControls');c.innerHTML='';
- if(g.phase==='finished'||!g.you.alive){c.textContent=g.winner?'本局结束 · '+g.winner:'你已离场，继续观战';return}
- const opts=g.players.filter(p=>p.alive&&p.seat!==0).map(p=>'<option value="'+p.seat+'">'+p.name+'</option>').join('');
- if(g.phase==='night'){ $('actionTitle').textContent='夜间行动';c.innerHTML='<select id="nightTarget">'+opts+'</select><button id="nightBtn">提交夜间行动</button>'; $('nightBtn').onclick=async()=>{try{render(await api('/api/games/'+gameId+'/night',{seat:0,target:Number($('nightTarget').value)}))}catch(e){alert(e.message)}}}
- else if(g.phase==='day'){ $('actionTitle').textContent='白天发言';c.innerHTML='<textarea id="speech" placeholder="说出你的判断……"></textarea><button id="speakBtn">发表观点</button>'; $('speakBtn').onclick=async()=>{try{const t=$('speech').value.trim();if(!t)return;render(await api('/api/games/'+gameId+'/speak',{seat:0,text:t}))}catch(e){alert(e.message)}}}
- else if(g.phase==='vote'){ $('actionTitle').textContent='投票放逐';c.innerHTML='<select id="voteTarget">'+opts+'</select><button id="voteBtn">确认放逐</button>'; $('voteBtn').onclick=async()=>{try{render(await api('/api/games/'+gameId+'/vote',{seat:0,target:Number($('voteTarget').value)}))}catch(e){alert(e.message)}}}
+let gameId=null,session=null,last=null;const $=id=>document.getElementById(id);
+async function api(path,body){
+ const headers={'Content-Type':'application/json'};
+ if(session)headers['X-Player-Session']=session;
+ const r=await fetch(path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined});
+ const d=await r.json();if(!r.ok)throw Error(d.detail?.message||d.detail||'请求失败');return d;
 }
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function render(g){
  last=g;$('lobby').classList.add('hidden');
- $('phase').textContent=({night:'夜晚 · 请保持沉默',day:'白天 · 讨论时间',vote:'投票 · 选择放逐',finished:'游戏结束'})[g.phase]||g.phase;
- $('day').textContent='第 '+g.day+' 天';$('role').textContent=g.you.role;$('myState').textContent=g.you.alive?'你仍在酒馆中。': '你已离场，正在观战。';
- $('summary').textContent=g.phase==='night'?'夜幕降临，行动在暗处进行。':g.phase==='day'?'天色渐明，旅人开始交流。':g.phase==='vote'?'请根据发言作出判断。':'这一局已经结束。';
- $('aliveCount').textContent=g.players.filter(p=>p.alive).length+' / 8';
- g.players.forEach(p=>{const el=$('seat'+p.seat);if(!el)return;el.querySelector('.pname').textContent=p.name;el.querySelector('.pstate').textContent=p.is_you?'你':p.alive?'在场':'已离场';el.classList.toggle('dead',!p.alive);el.classList.toggle('you',!!p.is_you)});
- const lines=(g.log||[]).slice(-12).map(x=>'<div class="line">'+escapeHtml(x)+'</div>').join('');$('logBox').innerHTML=lines;$('logBox').scrollTop=$('logBox').scrollHeight;$('miniLog').textContent=(g.log||[]).slice(-2).join(' · ');
- setAction(g);
+ const phaseNames={night_guard:'夜晚 · 守卫行动',night_wolf:'夜晚 · 狼人行动',night_seer:'夜晚 · 预言家查验',night_witch:'夜晚 · 女巫行动',night_resolution:'夜间结算',hunter_resolution:'猎人反应',morning:'黎明',day_speech:'白天 · 依次发言',day_vote:'白天 · 投票',tie_resolution:'平票复投',exile_resolution:'放逐结算',finished:'游戏结束'};
+ $('phase').textContent=phaseNames[g.phase]||g.phase;$('day').textContent='第 '+g.round+' 天';$('role').textContent=g.you.role;
+ $('myState').textContent=g.you.alive?'你仍在酒馆中。':'你已离场，正在观战。';
+ $('summary').textContent='当前阶段：'+(phaseNames[g.phase]||g.phase);
+ $('aliveCount').textContent=g.players.filter(p=>p.alive).length+' / '+g.players.length;
+ g.players.forEach(p=>{const el=$('seat'+p.seat);if(!el)return;el.querySelector('.pname').textContent=p.name;el.querySelector('.pstate').textContent=p.is_you?'你':p.alive?'在场':'已离场';el.classList.toggle('dead',!p.alive);el.classList.toggle('you',!!p.is_you);});
+ const ev=(g.events||[]).slice(-15).map(e=>{let t=e.type==='player_spoke'?((g.players.find(p=>p.seat===e.seat)?.name||('座位'+e.seat))+'：'+e.content):e.type==='night_resolved'?'昨夜结算完成':e.type==='player_exiled'?'玩家'+e.seat+'被放逐':e.type==='hunter_shot'?'猎人'+e.hunter+'发动技能':e.type==='game_finished'?'本局结束：'+e.winner:'';return t?'<div class="line">'+esc(t)+'</div>':''}).join('');
+ $('logBox').innerHTML=ev;$('miniLog').textContent=(g.events||[]).slice(-2).map(e=>e.type).join(' · ');
+ $('actionControls').innerHTML='';$('actionTitle').textContent=phaseNames[g.phase]||'行动区';
+ if(g.phase==='finished'){$('actionControls').textContent='本局结束 · '+g.winner;return;}
+ if(!g.you.alive && g.phase!=='hunter_resolution'){$('actionControls').textContent='你已离场，正在观战。';return;}
+ if(g.phase==='day_speech' && g.current_speaker===g.you.seat){
+  $('actionControls').innerHTML='<textarea id="speech" maxlength="1000" placeholder="说出你的判断……"></textarea><button id="speakBtn">发表观点</button>';
+  $('speakBtn').onclick=async()=>{const content=$('speech').value.trim();if(!content)return;try{render(await api('/api/games/'+gameId+'/speak',{content}));}catch(e){alert(e.message);}};
+  return;
+ }
+ const actions=g.legal_actions||[];
+ if(!actions.length){$('actionControls').textContent='当前无需操作，等待其他旅人行动……';return;}
+ const options=[...new Set(actions.flatMap(a=>a.target_options||[]))].map(seat=>{const p=g.players.find(x=>x.seat===seat);return '<option value="'+seat+'">'+esc(p?.name||('座位'+seat))+'</option>';}).join('');
+ const actionOptions=actions.map(a=>'<option value="'+esc(a.type)+'">'+esc(({guard_protect:'守护目标',guard_skip:'放弃守护',wolf_vote:'袭击目标',seer_check:'查验目标',witch_save:'使用解药',witch_poison:'使用毒药',witch_skip:'不使用药剂',hunter_shot:'开枪',hunter_skip:'不开枪',vote:'投票放逐',abstain:'弃票'})[a.type]||a.type)+'</option>').join('');
+ $('actionControls').innerHTML='<select id="actionType">'+actionOptions+'</select><select id="actionTarget">'+options+'</select><button id="submitAction">确认行动</button>';
+ const refreshTarget=()=>{const a=actions.find(x=>x.type===$('actionType').value);const targets=a?.target_options||[];$('actionTarget').innerHTML=targets.map(seat=>{const p=g.players.find(x=>x.seat===seat);return '<option value="'+seat+'">'+esc(p?.name||('座位'+seat))+'</option>';}).join('');$('actionTarget').style.display=targets.length?'':'none';};
+ $('actionType').onchange=refreshTarget;refreshTarget();
+ $('submitAction').onclick=async()=>{const a=actions.find(x=>x.type===$('actionType').value);const target=a?.target_options?.length?Number($('actionTarget').value):null;try{const result=await api('/api/games/'+gameId+'/actions',{action_type:a.type,target_seat:target});render(result.state);}catch(e){alert(e.message);}};
 }
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-$('start').onclick=async()=>{try{$('notice').textContent='正在安排座次……';const g=await api('/api/games',{name:$('name').value});gameId=g.game_id;render(g)}catch(e){$('notice').textContent=e.message}}
+$('start').onclick=async()=>{try{$('notice').textContent='正在安排座次……';const g=await api('/api/games',{name:$('name').value});gameId=g.game_id;session=g.player_session;render(g);}catch(e){$('notice').textContent=e.message;}};
 </script></body></html>
