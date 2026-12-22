@@ -57,7 +57,7 @@ class RulesConfig:
     rules_id: str = "classic_werewolf_v1"
     witch_self_save: bool = False
     witch_can_use_both_potions_same_night: bool = False
-    hunter_can_shoot_on_poison_death: bool = True
+    hunter_can_shoot_on_poison_death: bool = False
     hunter_can_shoot_on_exile: bool = True
     hunter_may_abstain: bool = True
     tie_policy: str = "no_exile"  # no_exile | revote
@@ -126,6 +126,7 @@ class GameState:
     hunter_return_phase: Phase = Phase.MORNING
     votes: dict[int, Optional[int]] = field(default_factory=dict)
     tied_candidates: list[int] = field(default_factory=list)
+    tie_revote_count: int = 0
     speech_order: list[int] = field(default_factory=list)
     speech_cursor: int = 0
     speeches: list[dict] = field(default_factory=list)
@@ -370,13 +371,8 @@ class RuleEngine:
             game.player(seat).alive = False
         game.night_deaths = sorted(set(deaths))
         game.emit("night_resolved", deaths=list(game.night_deaths))
-        eligible_hunters = [
-            p.seat for p in game.players
-            if p.role == Role.HUNTER and not p.alive and p.hunter_shot_available
-            and p.seat in game.night_deaths
-            and (p.seat not in poisoned or game.rules.hunter_can_shoot_on_poison_death)
-        ]
-        game.pending_hunters = sorted(eligible_hunters)
+        # V1.0: hunter shot is triggered by exile only, not by night death.
+        game.pending_hunters = []
         game.hunter_return_phase = Phase.MORNING
         game.pending_hunter = game.pending_hunters.pop(0) if game.pending_hunters else None
         game.phase = (Phase.HUNTER_RESOLUTION if game.pending_hunter is not None
@@ -449,25 +445,29 @@ class RuleEngine:
         game.votes.clear()
         if not counts:
             game.tied_candidates = []
+            game.tie_revote_count = 0
             self.begin_night(game)
             return None
         high = max(counts.values())
         leaders = sorted(seat for seat, count in counts.items() if count == high)
         if len(leaders) > 1:
-            if game.rules.tie_policy == "revote" and not was_tie_revote:
+            if game.rules.tie_policy == "revote" and game.tie_revote_count < 2:
                 game.tied_candidates = leaders
+                game.tie_revote_count += 1
                 game.phase = Phase.TIE_RESOLUTION
             else:
                 game.tied_candidates = []
+                game.tie_revote_count = 0
                 self.begin_night(game)
             game.emit("vote_tie", tied=leaders, policy=game.rules.tie_policy,
-                      revote=not was_tie_revote and game.rules.tie_policy == "revote")
+                      revote=game.phase == Phase.TIE_RESOLUTION,
+                      pk_round=game.tie_revote_count)
             return None
         game.tied_candidates = []
+        game.tie_revote_count = 0
         exiled = leaders[0]
         game.player(exiled).alive = False
-        game.emit("player_exiled", seat=exiled,
-                  role=game.player(exiled).role.value if game.rules.reveal_role_on_death else None)
+        game.emit("player_exiled", seat=exiled)
         if game.player(exiled).role == Role.HUNTER and game.rules.hunter_can_shoot_on_exile:
             game.pending_hunter = exiled
             game.pending_hunters.clear()
