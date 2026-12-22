@@ -119,5 +119,16 @@ class GameApplicationTests(unittest.TestCase):
         )
         self.assertTrue(result["accepted"])
 
+
+    def test_wolf_victim_is_visible_only_to_witch_during_witch_phase(self):
+        self.game.player(0).role = Role.WITCH
+        self.game.phase = Phase.NIGHT_WITCH
+        self.game.wolf_target = 3
+        witch_view = self.app.viewer_state("app-test", self.session)
+        self.assertEqual(witch_view["witch_victim"], 3)
+        villager = next(p for p in self.game.players if p.role == Role.VILLAGER)
+        villager_view = self.app.ai_view("app-test", villager.seat)
+        self.assertIsNone(villager_view["witch_victim"])
+
 if __name__ == "__main__":
     unittest.main()
