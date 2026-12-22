@@ -99,6 +99,8 @@ class GameApplicationTests(unittest.TestCase):
     def test_authenticated_speech_submission_uses_session_seat(self):
         self.game.phase = Phase.MORNING
         self.app.start_day_speech("app-test")
+        self.game.speech_order = [0]
+        self.game.speech_cursor = 0
         result = self.app.submit_speech("app-test", self.session, "我先陈述观察。")
         self.assertTrue(result["accepted"])
         self.assertEqual(self.game.speeches[0]["seat"], 0)
