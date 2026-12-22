@@ -70,6 +70,15 @@ class GameApplicationTests(unittest.TestCase):
         self.assertNotIn("private_events", state)
         self.assertNotIn("seer_result", str(state["events"]))
 
+    def test_ai_view_only_exposes_its_own_role_and_authorized_information(self):
+        seat = next(p.seat for p in self.game.players if p.role.value == "预言家")
+        view = self.app.ai_view("app-test", seat)
+        self.assertEqual(view["you"]["role"], "预言家")
+        for player in view["players"]:
+            if player["seat"] != seat and player["alive"]:
+                self.assertIsNone(player["role"])
+        self.assertEqual(view["wolf_teammates"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
