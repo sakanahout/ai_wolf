@@ -123,7 +123,7 @@ class WebAppTests(unittest.TestCase):
             json={"content": "我根据公开信息作出判断。"},
             headers={"X-Player-Session": payload["player_session"]},
         )
-        self.assertEqual(spoken.status_code, 200)
+        self.assertEqual(spoken.status_code, 200, spoken.text)
         self.assertEqual(spoken.json()["phase"], "day_vote")
 
 if __name__ == "__main__":
