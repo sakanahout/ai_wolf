@@ -116,6 +116,8 @@ class WebAppTests(unittest.TestCase):
         game.winner = None
         game.phase = Phase.MORNING
         web_app.games.engine.begin_day_speech(game)
+        game.speech_order = [0]
+        game.speech_cursor = 0
         spoken = client.post(
             "/api/games/" + payload["game_id"] + "/speak",
             json={"content": "我根据公开信息作出判断。"},
