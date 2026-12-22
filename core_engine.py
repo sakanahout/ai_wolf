@@ -123,6 +123,7 @@ class GameState:
     night_deaths: list[int] = field(default_factory=list)
     pending_hunter: Optional[int] = None
     pending_hunters: list[int] = field(default_factory=list)
+    hunter_return_phase: Phase = Phase.MORNING
     votes: dict[int, Optional[int]] = field(default_factory=dict)
     tied_candidates: list[int] = field(default_factory=list)
     events: list[dict] = field(default_factory=list)
@@ -374,6 +375,7 @@ class RuleEngine:
             and (p.seat not in poisoned or game.rules.hunter_can_shoot_on_poison_death)
         ]
         game.pending_hunters = sorted(eligible_hunters)
+        game.hunter_return_phase = Phase.MORNING
         game.pending_hunter = game.pending_hunters.pop(0) if game.pending_hunters else None
         game.phase = (Phase.HUNTER_RESOLUTION if game.pending_hunter is not None
                       else Phase.MORNING)
@@ -411,7 +413,7 @@ class RuleEngine:
         game.votes.clear()
         if not counts:
             game.tied_candidates = []
-            game.phase = Phase.NIGHT_WOLF
+            self.begin_night(game)
             return None
         high = max(counts.values())
         leaders = sorted(seat for seat, count in counts.items() if count == high)
@@ -421,7 +423,7 @@ class RuleEngine:
                 game.phase = Phase.TIE_RESOLUTION
             else:
                 game.tied_candidates = []
-                game.phase = Phase.NIGHT_WOLF
+                self.begin_night(game)
             game.emit("vote_tie", tied=leaders, policy=game.rules.tie_policy,
                       revote=not was_tie_revote and game.rules.tie_policy == "revote")
             return None
@@ -432,9 +434,12 @@ class RuleEngine:
                   role=game.player(exiled).role.value if game.rules.reveal_role_on_death else None)
         if game.player(exiled).role == Role.HUNTER and game.rules.hunter_can_shoot_on_exile:
             game.pending_hunter = exiled
+            game.pending_hunters.clear()
+            game.hunter_return_phase = Phase.EXILE_RESOLUTION
             game.phase = Phase.HUNTER_RESOLUTION
         else:
-            game.phase = Phase.NIGHT_WOLF
+            game.phase = Phase.EXILE_RESOLUTION
+            self.begin_night(game)
         self.check_winner(game)
         return exiled
 
@@ -453,7 +458,7 @@ class RuleEngine:
             else:
                 self.check_winner(game)
                 if game.winner is None:
-                    game.phase = Phase.NIGHT_WOLF
+                    self._finish_hunter_reactions(game)
             return None
         if action.action_type != "hunter_shot":
             raise ValueError("未知猎人操作")
@@ -468,8 +473,17 @@ class RuleEngine:
         else:
             self.check_winner(game)
             if game.winner is None:
-                game.phase = Phase.NIGHT_WOLF
+                self._finish_hunter_reactions(game)
         return target.seat
+
+    def _finish_hunter_reactions(self, game: GameState) -> None:
+        """Resume the correct lifecycle after the entire Hunter reaction queue."""
+        if game.hunter_return_phase == Phase.EXILE_RESOLUTION:
+            game.phase = Phase.EXILE_RESOLUTION
+            self.begin_night(game)
+        else:
+            game.phase = Phase.MORNING
+            game.emit("phase_changed", phase=game.phase.value)
 
     def check_winner(self, game: GameState) -> Optional[str]:
         # Death-triggered abilities (notably the Hunter shot) resolve before victory.
