@@ -107,7 +107,7 @@ async def advance_ai(game_id: str):
 @app.post("/api/games")
 async def start_game(req: StartRequest):
     game_id = uuid.uuid4().hex[:10]
-    names = [req.name.strip() or "旅人"] + [f"AI-{i}" for i in range(1, 8)]
+    names = [req.name.strip() or "旅人"] + [f"{ai.model} · AI-{i}" for i in range(1, 8)]
     try:
         created = games.create(game_id, names, human_seat=0)
         games.engine.begin_night(games.games[game_id])
