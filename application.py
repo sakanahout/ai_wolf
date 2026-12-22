@@ -74,6 +74,9 @@ class GameApplication:
             "phase": game.phase.value,
             "round": game.round_number,
             "winner": game.winner,
+            "speech_order": list(game.speech_order),
+            "current_speaker": (game.speech_order[game.speech_cursor] if game.phase == Phase.DAY_SPEECH and game.speech_cursor < len(game.speech_order) else None),
+            "speeches": list(game.speeches),
             "you": {"seat": viewer.seat, "name": viewer.name,
                     "role": viewer.role.value, "alive": viewer.alive},
             "players": [{"seat": p.seat, "name": p.name, "alive": p.alive,
@@ -104,6 +107,9 @@ class GameApplication:
             "game_id": game.game_id,
             "phase": game.phase.value,
             "round": game.round_number,
+            "speech_order": list(game.speech_order),
+            "current_speaker": (game.speech_order[game.speech_cursor] if game.phase == Phase.DAY_SPEECH and game.speech_cursor < len(game.speech_order) else None),
+            "speeches": list(game.speeches),
             "you": {"seat": viewer.seat, "name": viewer.name,
                     "role": viewer.role.value, "alive": viewer.alive},
             "players": [{"seat": p.seat, "name": p.name, "alive": p.alive,
@@ -216,3 +222,27 @@ class GameApplication:
                   "round": game.round_number}
         self.idempotency[cache_key] = (fingerprint, dict(result))
         return result
+
+
+    def start_day_speech(self, game_id: str) -> dict[str, Any]:
+        game = self.games.get(game_id)
+        if game is None:
+            raise ApplicationError("GAME_NOT_FOUND", "游戏不存在")
+        try:
+            self.engine.begin_day_speech(game)
+        except ValueError as exc:
+            raise ApplicationError("WRONG_PHASE", str(exc)) from exc
+        return {"phase": game.phase.value, "current_speaker": (
+            game.speech_order[0] if game.phase == Phase.DAY_SPEECH else None)}
+
+    def submit_speech(self, game_id: str, session: str, content: str) -> dict[str, Any]:
+        game, seat = self._authenticate(game_id, session)
+        try:
+            self.engine.submit_speech(game, seat, content)
+        except ValueError as exc:
+            raise ApplicationError("SPEECH_REJECTED", str(exc)) from exc
+        return {"accepted": True, "phase": game.phase.value,
+                "current_speaker": (game.speech_order[game.speech_cursor]
+                                    if game.phase == Phase.DAY_SPEECH
+                                    and game.speech_cursor < len(game.speech_order)
+                                    else None)}
