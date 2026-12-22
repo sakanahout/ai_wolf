@@ -184,6 +184,31 @@ class RuleEngine:
             raise ValueError("不能选择自己")
         return player
 
+    def _set_night_phase(self, game: GameState, phase: Phase) -> Phase:
+        """Move to the next actionable night phase, skipping eliminated roles."""
+        order = [Phase.NIGHT_GUARD, Phase.NIGHT_WOLF, Phase.NIGHT_SEER,
+                 Phase.NIGHT_WITCH, Phase.NIGHT_RESOLUTION]
+        index = order.index(phase)
+        while index < len(order) - 1:
+            candidate = order[index]
+            role_by_phase = {
+                Phase.NIGHT_GUARD: Role.GUARD,
+                Phase.NIGHT_WOLF: Role.WOLF,
+                Phase.NIGHT_SEER: Role.SEER,
+                Phase.NIGHT_WITCH: Role.WITCH,
+            }
+            role = role_by_phase.get(candidate)
+            if role is None or any(p.alive and p.role == role for p in game.players):
+                game.phase = candidate
+                game.emit("phase_changed", phase=game.phase.value)
+                return game.phase
+            game.emit("night_phase_skipped", skipped=candidate.value,
+                      reason="no_living_actor")
+            index += 1
+        game.phase = Phase.NIGHT_RESOLUTION
+        game.emit("phase_changed", phase=game.phase.value)
+        return game.phase
+
     def begin_night(self, game: GameState) -> Phase:
         self._require_phase(game, Phase.ROLE_REVEAL, Phase.MORNING,
                             Phase.EXILE_RESOLUTION, Phase.HUNTER_RESOLUTION)
@@ -193,20 +218,17 @@ class RuleEngine:
         game.guard_target = None
         game.night_deaths = []
         game.tied_candidates = []
+        game.pending_hunter = None
         for player in game.players:
             player.wolf_votes.clear()
         game.votes.clear()
-        has_living_guard = any(p.alive and p.role == Role.GUARD for p in game.players)
-        game.phase = Phase.NIGHT_GUARD if has_living_guard else Phase.NIGHT_WOLF
-        game.emit("phase_changed", phase=game.phase.value)
-        return game.phase
+        return self._set_night_phase(game, Phase.NIGHT_GUARD)
 
     def guard_action(self, game: GameState, action: Action) -> None:
         self._require_phase(game, Phase.NIGHT_GUARD)
         actor = self._living_actor(game, action.actor_seat, Role.GUARD)
         if action.action_type == "guard_skip":
-            game.phase = Phase.NIGHT_WOLF
-            game.emit("phase_changed", phase=game.phase.value)
+            self._set_night_phase(game, Phase.NIGHT_WOLF)
             return
         if action.action_type != "guard_protect":
             raise ValueError("未知守卫操作")
@@ -218,8 +240,7 @@ class RuleEngine:
         game.private_events.append({"type": "guard_protect", "viewer": actor.seat,
                                     "target": target.seat, "round": game.round_number})
         game.emit("guard_protection_selected", seat=target.seat)
-        game.phase = Phase.NIGHT_WOLF
-        game.emit("phase_changed", phase=game.phase.value)
+        self._set_night_phase(game, Phase.NIGHT_WOLF)
 
     def wolf_vote(self, game: GameState, action: Action) -> None:
         self._require_phase(game, Phase.NIGHT_WOLF)
@@ -242,8 +263,7 @@ class RuleEngine:
             high = max(counts.values())
             winners = sorted(seat for seat, count in counts.items() if count == high)
             game.wolf_target = winners[0]
-            game.phase = Phase.NIGHT_SEER
-            game.emit("phase_changed", phase=game.phase.value)
+            self._set_night_phase(game, Phase.NIGHT_SEER)
 
     def seer_check(self, game: GameState, action: Action) -> str:
         self._require_phase(game, Phase.NIGHT_SEER)
@@ -259,8 +279,7 @@ class RuleEngine:
         actor.seer_results[target.seat] = result
         game.private_events.append({"type": "seer_result", "viewer": actor.seat,
                                     "target": target.seat, "result": result})
-        game.phase = Phase.NIGHT_WITCH
-        game.emit("phase_changed", phase=game.phase.value)
+        self._set_night_phase(game, Phase.NIGHT_WITCH)
         return result
 
     def witch_action(self, game: GameState, action: Action) -> None:
@@ -268,8 +287,7 @@ class RuleEngine:
         actor = self._living_actor(game, action.actor_seat, Role.WITCH)
         kind = action.action_type
         if kind == "witch_skip":
-            game.phase = Phase.NIGHT_RESOLUTION
-            game.emit("phase_changed", phase=game.phase.value)
+            self._set_night_phase(game, Phase.NIGHT_RESOLUTION)
             return
         if kind not in {"witch_save", "witch_poison"}:
             raise ValueError("未知女巫操作")
@@ -318,8 +336,7 @@ class RuleEngine:
                 game.emit("witch_action_recorded", action=kind)
                 return
 
-        game.phase = Phase.NIGHT_RESOLUTION
-        game.emit("phase_changed", phase=game.phase.value)
+        self._set_night_phase(game, Phase.NIGHT_RESOLUTION)
 
     def resolve_night(self, game: GameState) -> list[int]:
         self._require_phase(game, Phase.NIGHT_RESOLUTION)
