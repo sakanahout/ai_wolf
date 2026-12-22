@@ -130,9 +130,9 @@ class GameApplication:
         actor = game.player(seat)
         if game.winner is not None:
             return []
-        if phase_is_hunter := (game.phase == Phase.HUNTER_RESOLUTION and game.pending_hunter == seat):
+        if game.phase == Phase.HUNTER_RESOLUTION and game.pending_hunter == seat:
             if actor.role == Role.HUNTER and not actor.alive and actor.hunter_shot_available:
-                actions = [{"type": "hunter_shot", "target_options": [s for s in game.living() if s.seat != seat]}]
+                actions = [{"type": "hunter_shot", "target_options": [p.seat for p in game.living() if p.seat != seat]}]
                 if game.rules.hunter_may_abstain:
                     actions.append({"type": "hunter_skip"})
                 return actions
