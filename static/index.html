@@ -125,7 +125,7 @@ select,input,textarea{background:#1b1118;border:1px solid #9c7047;color:#f2e4d3}
 <footer id="bottom"><section class="box" id="actionBox"><div class="actionTitle" id="actionTitle">行动区 · 等待开始</div><div id="actionControls"><span style="color:#c4b4b4;font-size:12px">进入酒馆后开始游戏</span></div></section><section class="box side" style="display:flex;flex-direction:column;justify-content:center"><h3>酒馆纪事</h3><div id="miniLog" style="font-size:10px;color:#d8c8c4;max-height:54px;overflow:hidden">今夜，静候旅人入座。</div></section></footer>
 </div>
 <script>
-let gameId=null,session=null,last=null;const $=id=>document.getElementById(id);
+let gameId=localStorage.getItem('twilight_game_id'),session=localStorage.getItem('twilight_player_session'),last=null;const $=id=>document.getElementById(id);
 async function api(path,body){
  const headers={'Content-Type':'application/json'};
  if(session)headers['X-Player-Session']=session;
@@ -160,5 +160,6 @@ function render(g){
  $('actionType').onchange=refreshTarget;refreshTarget();
  $('submitAction').onclick=async()=>{const a=actions.find(x=>x.type===$('actionType').value);const target=a?.target_options?.length?Number($('actionTarget').value):null;try{const result=await api('/api/games/'+gameId+'/actions',{action_type:a.type,target_seat:target});render(result.state);}catch(e){alert(e.message);}};
 }
-$('start').onclick=async()=>{try{$('notice').textContent='正在安排座次……';const g=await api('/api/games',{name:$('name').value});gameId=g.game_id;session=g.player_session;render(g);}catch(e){$('notice').textContent=e.message;}};
+$('start').onclick=async()=>{try{$('notice').textContent='正在安排座次……';const g=await api('/api/games',{name:$('name').value});gameId=g.game_id;session=g.player_session;localStorage.setItem('twilight_game_id',gameId);localStorage.setItem('twilight_player_session',session);render(g);}catch(e){$('notice').textContent=e.message;}};
+if(gameId&&session){api('/api/games/'+gameId).then(render).catch(()=>{localStorage.removeItem('twilight_game_id');localStorage.removeItem('twilight_player_session');gameId=null;session=null;});}
 </script></body></html>
