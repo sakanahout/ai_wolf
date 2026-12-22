@@ -81,8 +81,7 @@ class GameApplication:
                     "role": viewer.role.value, "alive": viewer.alive},
             "players": [{"seat": p.seat, "name": p.name, "alive": p.alive,
                          "is_you": p.seat == viewer_seat,
-                         "role": p.role.value if p.seat == viewer_seat
-                         or (not p.alive and game.rules.reveal_role_on_death) else None}
+                         "role": p.role.value if p.seat == viewer_seat else None}
                         for p in game.players],
             "wolf_teammates": wolves,
             "private_results": list(viewer.seer_results.items()),
@@ -114,9 +113,7 @@ class GameApplication:
             "you": {"seat": viewer.seat, "name": viewer.name,
                     "role": viewer.role.value, "alive": viewer.alive},
             "players": [{"seat": p.seat, "name": p.name, "alive": p.alive,
-                         "role": p.role.value if p.seat == seat
-                         or (not p.alive and game.rules.reveal_role_on_death)
-                         else None}
+                         "role": p.role.value if p.seat == seat else None}
                         for p in game.players],
             "wolf_teammates": wolves,
             "private_results": private_results,
