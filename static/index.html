@@ -117,7 +117,6 @@ select,input,textarea{background:#1b1118;border:1px solid #9c7047;color:#f2e4d3}
 <main id="main">
 <aside class="side"><section class="box"><h3>今夜规则</h3><div id="summary" style="font-size:12px;line-height:1.7;color:#d5c5c1">八位旅人围坐篝火，身份尚未揭晓。</div></section><section class="box"><h3>你的状态</h3><div id="myState" style="font-size:12px;line-height:1.8;color:#d5c5c1">等待入座</div></section></aside>
 <section id="stage" aria-label="八人圆桌游戏场景"><div class="forest"></div><div class="tavern"></div><div class="board"></div><div class="ring"></div><div class="wood"></div><div class="wood w2"></div><div class="fire"></div>
-<div class="player you" id="seat0"><div class="cloak"></div><div class="pname">玩家</div><div class="pstate">你</div></div><div class="player " id="seat1"><div class="cloak"></div><div class="pname">AI-1</div><div class="pstate">身份未揭晓</div></div><div class="player " id="seat2"><div class="cloak"></div><div class="pname">AI-2</div><div class="pstate">身份未揭晓</div></div><div class="player " id="seat3"><div class="cloak"></div><div class="pname">AI-3</div><div class="pstate">身份未揭晓</div></div><div class="player " id="seat4"><div class="cloak"></div><div class="pname">AI-4</div><div class="pstate">身份未揭晓</div></div><div class="player " id="seat5"><div class="cloak"></div><div class="pname">AI-5</div><div class="pstate">身份未揭晓</div></div><div class="player " id="seat6"><div class="cloak"></div><div class="pname">AI-6</div><div class="pstate">身份未揭晓</div></div><div class="player " id="seat7"><div class="cloak"></div><div class="pname">AI-7</div><div class="pstate">身份未揭晓</div></div>
 <div id="lobby"><div class="lobbycard"><h1>暮色酒馆</h1><p>THE LAST LIGHT BEFORE DAWN</p><p>八人局 · 一位旅人 · 七位 AI</p><div class="lobbyrow"><input id="name" maxlength="16" value="旅人" placeholder="你的名字"><button id="start">进入酒馆</button></div><p id="notice"></p></div></div>
 </section>
 <aside class="side"><section class="box" style="flex:1;display:flex;flex-direction:column"><h3>酒馆纪事</h3><div id="logBox" style="overflow:auto;min-height:0"></div></section><section class="box"><h3>场上人数</h3><div id="aliveCount" style="color:var(--gold);font-size:22px;font-weight:800">8 / 8</div></section></aside>
@@ -133,8 +132,14 @@ async function api(path,body){
  const d=await r.json();if(!r.ok)throw Error(d.detail?.message||d.detail||'请求失败');return d;
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function ensureSeats(players){
+ const stage=$('stage');stage.querySelectorAll('.player').forEach(el=>el.remove());
+ const count=players.length;
+ players.forEach((p,i)=>{const el=document.createElement('div');el.className='player'+(p.is_human?' you':'');el.id='seat'+p.seat;el.innerHTML='<div class=\"cloak\"></div><div class=\"pname\"></div><div class=\"pstate\"></div>';
+ const angle=(-Math.PI/2)+(2*Math.PI*i/count);el.style.left=(50+42*Math.cos(angle)).toFixed(2)+'%';el.style.top=(50+40*Math.sin(angle)).toFixed(2)+'%';stage.appendChild(el);});
+}
 function render(g){
- last=g;$('lobby').classList.add('hidden');
+ last=g;ensureSeats(g.players);$('lobby').classList.add('hidden');
  const phaseNames={night_guard:'夜晚 · 守卫行动',night_wolf:'夜晚 · 狼人行动',night_seer:'夜晚 · 预言家查验',night_witch:'夜晚 · 女巫行动',night_resolution:'夜间结算',hunter_resolution:'猎人反应',morning:'黎明',day_speech:'白天 · 依次发言',day_vote:'白天 · 投票',tie_resolution:'平票复投',exile_resolution:'放逐结算',finished:'游戏结束'};
  $('phase').textContent=phaseNames[g.phase]||g.phase;$('day').textContent='第 '+g.round+' 天';$('role').textContent=g.you.role;
  $('myState').textContent=g.you.alive?'你仍在酒馆中。':'你已离场，正在观战。';
