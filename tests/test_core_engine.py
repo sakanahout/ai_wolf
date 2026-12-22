@@ -408,7 +408,8 @@ class CoreEngineTests(unittest.TestCase):
 
 
     def test_guard_target_is_not_emitted_to_public_events(self):
-        guard = next(p for p in self.game.players if p.role == Role.GUARD)
+        guard = self.game.players[0]
+        guard.role = Role.GUARD
         target = next(p for p in self.game.players if p.alive and p.seat != guard.seat)
         self.game.phase = Phase.NIGHT_GUARD
         self.engine.guard_action(self.game, Action(guard.seat, "guard_protect", target.seat))
