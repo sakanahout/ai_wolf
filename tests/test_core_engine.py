@@ -406,5 +406,22 @@ class CoreEngineTests(unittest.TestCase):
         self.assertEqual(self.game.round_number, 2)
         self.assertIn(self.game.phase, {Phase.NIGHT_GUARD, Phase.NIGHT_WOLF})
 
+
+    def test_guard_target_is_not_emitted_to_public_events(self):
+        guard = next(p for p in self.game.players if p.role == Role.GUARD)
+        target = next(p for p in self.game.players if p.alive and p.seat != guard.seat)
+        self.game.phase = Phase.NIGHT_GUARD
+        self.engine.guard_action(self.game, Action(guard.seat, "guard_protect", target.seat))
+        self.assertFalse(any(e["type"] == "guard_protection_selected" for e in self.game.events))
+        self.assertTrue(any(e.get("type") == "guard_protect" for e in self.game.private_events))
+
+    def test_witch_potion_action_is_not_emitted_to_public_events(self):
+        witch = next(p for p in self.game.players if p.role == Role.WITCH)
+        self.game.phase = Phase.NIGHT_WITCH
+        self.game.wolf_target = next(p.seat for p in self.game.players if p.role != Role.WOLF)
+        self.engine.witch_action(self.game, Action(witch.seat, "witch_save"))
+        self.assertFalse(any(e["type"] == "witch_action_recorded" for e in self.game.events))
+        self.assertTrue(any(e.get("type") == "witch_save" for e in self.game.private_events))
+
 if __name__ == "__main__":
     unittest.main()
