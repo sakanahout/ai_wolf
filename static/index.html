@@ -142,7 +142,12 @@ function render(g){
  last=g;ensureSeats(g.players);$('lobby').classList.add('hidden');
  const phaseNames={night_guard:'夜晚 · 守卫行动',night_wolf:'夜晚 · 狼人行动',night_seer:'夜晚 · 预言家查验',night_witch:'夜晚 · 女巫行动',night_resolution:'夜间结算',hunter_resolution:'猎人反应',morning:'黎明',day_speech:'白天 · 依次发言',day_vote:'白天 · 投票',tie_resolution:'平票复投',exile_resolution:'放逐结算',finished:'游戏结束'};
  $('phase').textContent=phaseNames[g.phase]||g.phase;$('day').textContent='第 '+g.round+' 天';$('role').textContent=g.you.role;
- $('myState').textContent=g.you.alive?'你仍在酒馆中。':'你已离场，正在观战。';
+ let ownState=g.you.alive?'你仍在酒馆中。':'你已离场，正在观战。';
+ if(g.wolf_teammates?.length){const names=g.wolf_teammates.filter(seat=>seat!==g.you.seat).map(seat=>g.players.find(p=>p.seat===seat)?.name||('座位'+seat));if(names.length)ownState+=' 狼队友：'+names.join('、')+'。';}
+ if(g.private_results?.length){ownState+=' 查验记录：'+g.private_results.map(([seat,result])=>(g.players.find(p=>p.seat===seat)?.name||('座位'+seat))+'='+result).join('；')+'。';}
+ if(g.abilities&&g.you.role==='女巫')ownState+=' 解药：'+(g.abilities.antidote?'可用':'已用')+'；毒药：'+(g.abilities.poison?'可用':'已用')+'。';
+ if(g.abilities&&g.you.role==='猎人')ownState+=' 猎人技能：'+(g.abilities.hunter_shot?'可用':'已用')+'。';
+ $('myState').textContent=ownState;
  $('summary').textContent='当前阶段：'+(phaseNames[g.phase]||g.phase)+(g.current_speaker!==null&&g.current_speaker!==undefined?'；当前发言席位：'+(g.players.find(p=>p.seat===g.current_speaker)?.name||g.current_speaker):'')+(g.witch_victim!==null&&g.witch_victim!==undefined?'；昨夜袭击目标：'+(g.players.find(p=>p.seat===g.witch_victim)?.name||g.witch_victim):'');
  $('aliveCount').textContent=g.players.filter(p=>p.alive).length+' / '+g.players.length;
  g.players.forEach(p=>{const el=$('seat'+p.seat);if(!el)return;el.querySelector('.pname').textContent=p.name;el.querySelector('.pstate').textContent=p.is_you?'你':p.alive?'在场':(p.role?'出局 · '+p.role:'已离场');el.classList.toggle('dead',!p.alive);el.classList.toggle('you',!!p.is_you);el.classList.toggle('speaking',g.current_speaker===p.seat);});
