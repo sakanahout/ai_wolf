@@ -334,7 +334,8 @@ class CoreEngineTests(unittest.TestCase):
             self.game, Action(hunters[1].seat, "hunter_shot", next_target.seat)
         )
         self.assertIsNone(self.game.pending_hunter)
-        self.assertEqual(self.game.phase, Phase.NIGHT_WOLF)
+        self.assertEqual(self.game.phase, Phase.FINISHED)
+        self.assertEqual(self.game.winner, "好人阵营")
 
     def test_night_scheduler_skips_guard_when_none_alive(self):
         for p in self.game.players:
