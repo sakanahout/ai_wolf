@@ -19,7 +19,7 @@ class AIController:
 
     def __init__(self) -> None:
         self.model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
-        self.client = (AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"), timeout=20.0, max_retries=1)
+        self.client = (AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"), timeout=10.0, max_retries=0)
                        if AsyncOpenAI is not None and os.getenv("OPENAI_API_KEY") else None)
 
     @staticmethod
