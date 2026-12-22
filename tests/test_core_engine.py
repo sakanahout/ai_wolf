@@ -130,20 +130,16 @@ class CoreEngineTests(unittest.TestCase):
         first, second = 6, 7
         for seat in range(4):
             self.engine.cast_vote(self.game, Action(seat, "vote", first))
-        for seat in range(4, 6):
+        for seat in range(4, 8):
             self.engine.cast_vote(self.game, Action(seat, "vote", second))
-        self.engine.cast_vote(self.game, Action(6, "vote", second))
-        self.engine.cast_vote(self.game, Action(7, "vote", first))
         self.assertEqual(self.game.phase, Phase.TIE_RESOLUTION)
         self.assertEqual(self.game.tied_candidates, [first, second])
         with self.assertRaises(ValueError):
             self.engine.cast_vote(self.game, Action(0, "vote", 1))
         for seat in range(4):
             self.engine.cast_vote(self.game, Action(seat, "vote", first))
-        for seat in range(4, 6):
+        for seat in range(4, 8):
             self.engine.cast_vote(self.game, Action(seat, "vote", second))
-        self.engine.cast_vote(self.game, Action(6, "vote", second))
-        self.engine.cast_vote(self.game, Action(7, "vote", first))
         self.assertEqual(self.game.phase, Phase.NIGHT_WOLF)
         self.assertEqual(self.game.tied_candidates, [])
 
