@@ -198,5 +198,101 @@ class CoreEngineTests(unittest.TestCase):
         self.assertEqual(self.game.phase, Phase.NIGHT_WOLF)
 
 
+    def test_witch_can_use_both_potions_in_one_night_when_enabled(self):
+        self.game.rules = RulesConfig(witch_can_use_both_potions_same_night=True)
+        witch = self.game.players[0]
+        witch.role = Role.WITCH
+        wolf_victim = self.game.players[1]
+        poison_victim = self.game.players[2]
+        self.game.wolf_target = wolf_victim.seat
+        self.game.phase = Phase.NIGHT_WITCH
+
+        self.engine.witch_action(
+            self.game, Action(witch.seat, "witch_save")
+        )
+        self.assertEqual(self.game.phase, Phase.NIGHT_WITCH)
+        self.assertFalse(witch.antidote_available)
+
+        self.engine.witch_action(
+            self.game, Action(witch.seat, "witch_poison", poison_victim.seat)
+        )
+        self.assertEqual(self.game.phase, Phase.NIGHT_RESOLUTION)
+        self.assertFalse(witch.poison_available)
+        deaths = self.engine.resolve_night(self.game)
+        self.assertEqual(deaths, [poison_victim.seat])
+        self.assertTrue(wolf_victim.alive)
+        self.assertFalse(poison_victim.alive)
+
+    def test_witch_can_use_poison_then_antidote_when_enabled(self):
+        self.game.rules = RulesConfig(witch_can_use_both_potions_same_night=True)
+        witch = self.game.players[0]
+        witch.role = Role.WITCH
+        wolf_victim = self.game.players[1]
+        poison_victim = self.game.players[2]
+        self.game.wolf_target = wolf_victim.seat
+        self.game.phase = Phase.NIGHT_WITCH
+
+        self.engine.witch_action(
+            self.game, Action(witch.seat, "witch_poison", poison_victim.seat)
+        )
+        self.assertEqual(self.game.phase, Phase.NIGHT_WITCH)
+        self.engine.witch_action(
+            self.game, Action(witch.seat, "witch_save")
+        )
+        self.assertEqual(self.game.phase, Phase.NIGHT_RESOLUTION)
+        deaths = self.engine.resolve_night(self.game)
+        self.assertEqual(deaths, [poison_victim.seat])
+        self.assertTrue(wolf_victim.alive)
+        self.assertFalse(poison_victim.alive)
+
+    def test_witch_cannot_use_both_potions_when_rule_disabled(self):
+        self.game.rules = RulesConfig(witch_can_use_both_potions_same_night=False)
+        witch = self.game.players[0]
+        witch.role = Role.WITCH
+        wolf_victim = self.game.players[1]
+        poison_victim = self.game.players[2]
+        self.game.wolf_target = wolf_victim.seat
+        self.game.phase = Phase.NIGHT_WITCH
+        self.engine.witch_action(
+            self.game, Action(witch.seat, "witch_save")
+        )
+        self.assertEqual(self.game.phase, Phase.NIGHT_RESOLUTION)
+        with self.assertRaises(ValueError):
+            self.engine.witch_action(
+                self.game, Action(witch.seat, "witch_poison", poison_victim.seat)
+            )
+
+    def test_night_resolution_applies_wolf_and_poison_deaths_together(self):
+        witch = self.game.players[0]
+        witch.role = Role.WITCH
+        wolf_victim = self.game.players[1]
+        poison_victim = self.game.players[2]
+        self.game.wolf_target = wolf_victim.seat
+        self.game.phase = Phase.NIGHT_WITCH
+        self.engine.witch_action(
+            self.game, Action(witch.seat, "witch_poison", poison_victim.seat)
+        )
+        deaths = self.engine.resolve_night(self.game)
+        self.assertEqual(deaths, sorted([wolf_victim.seat, poison_victim.seat]))
+        self.assertFalse(wolf_victim.alive)
+        self.assertFalse(poison_victim.alive)
+
+    def test_guard_and_witch_save_both_prevent_wolf_death(self):
+        guard = self.game.players[0]
+        guard.role = Role.GUARD
+        witch = self.game.players[1]
+        witch.role = Role.WITCH
+        wolf_victim = self.game.players[2]
+        self.game.guard_target = wolf_victim.seat
+        self.game.wolf_target = wolf_victim.seat
+        self.game.phase = Phase.NIGHT_WITCH
+        self.engine.witch_action(
+            self.game, Action(witch.seat, "witch_save")
+        )
+        deaths = self.engine.resolve_night(self.game)
+        self.assertEqual(deaths, [])
+        self.assertTrue(wolf_victim.alive)
+
+
 if __name__ == "__main__":
     unittest.main()
