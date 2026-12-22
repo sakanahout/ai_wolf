@@ -3,6 +3,7 @@ import unittest
 import uuid
 
 import app as web_app
+from fastapi.testclient import TestClient
 from core_engine import Role
 from ai_controller import AIController
 
@@ -90,6 +91,25 @@ class WebAppTests(unittest.TestCase):
             for token, identity in list(web_app.games.sessions.items()):
                 if identity[0] == game_id:
                     web_app.games.sessions.pop(token, None)
+
+
+    def test_http_game_creation_and_session_scoped_state(self):
+        client = TestClient(web_app.app)
+        created = client.post("/api/games", json={"name": "验收玩家"})
+        self.assertEqual(created.status_code, 200)
+        payload = created.json()
+        self.assertIn("player_session", payload)
+        self.assertEqual(len(payload["players"]), 8)
+        state = client.get(
+            "/api/games/" + payload["game_id"],
+            headers={"X-Player-Session": payload["player_session"]},
+        )
+        self.assertEqual(state.status_code, 200)
+        for player in state.json()["players"]:
+            if player["alive"] and not player["is_you"]:
+                self.assertIsNone(player["role"])
+        denied = client.get("/api/games/" + payload["game_id"])
+        self.assertEqual(denied.status_code, 400)
 
 if __name__ == "__main__":
     unittest.main()
