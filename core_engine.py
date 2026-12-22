@@ -126,6 +126,9 @@ class GameState:
     hunter_return_phase: Phase = Phase.MORNING
     votes: dict[int, Optional[int]] = field(default_factory=dict)
     tied_candidates: list[int] = field(default_factory=list)
+    speech_order: list[int] = field(default_factory=list)
+    speech_cursor: int = 0
+    speeches: list[dict] = field(default_factory=list)
     events: list[dict] = field(default_factory=list)
     private_events: list[dict] = field(default_factory=list)
 
@@ -382,6 +385,37 @@ class RuleEngine:
                       else Phase.MORNING)
         self.check_winner(game)
         return game.night_deaths
+
+
+    def begin_day_speech(self, game: GameState) -> Phase:
+        self._require_phase(game, Phase.MORNING)
+        game.speech_order = [p.seat for p in game.living()]
+        game.speech_cursor = 0
+        game.speeches.clear()
+        game.phase = Phase.DAY_SPEECH if game.speech_order else Phase.DAY_VOTE
+        game.emit("day_speech_started", order=list(game.speech_order))
+        game.emit("phase_changed", phase=game.phase.value)
+        return game.phase
+
+    def submit_speech(self, game: GameState, seat: int, content: str) -> None:
+        self._require_phase(game, Phase.DAY_SPEECH)
+        actor = self._living_actor(game, seat)
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("发言内容不能为空")
+        if len(content) > 1000:
+            raise ValueError("发言不能超过1000字")
+        if game.speech_cursor >= len(game.speech_order):
+            raise ValueError("发言环节已经结束")
+        if actor.seat != game.speech_order[game.speech_cursor]:
+            raise ValueError("尚未轮到该玩家发言")
+        message = content.strip()
+        game.speeches.append({"seat": seat, "content": message, "round": game.round_number})
+        game.emit("player_spoke", seat=seat, content=message)
+        game.speech_cursor += 1
+        if game.speech_cursor >= len(game.speech_order):
+            game.phase = Phase.DAY_VOTE
+            game.votes.clear()
+            game.emit("phase_changed", phase=game.phase.value)
 
     def cast_vote(self, game: GameState, action: Action) -> None:
         self._require_phase(game, Phase.DAY_VOTE, Phase.TIE_RESOLUTION)
