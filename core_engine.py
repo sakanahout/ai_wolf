@@ -86,6 +86,7 @@ class PlayerState:
     poison_available: bool = True
     hunter_shot_available: bool = True
     last_guard_target: Optional[int] = None
+    seer_last_check_round: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -108,6 +109,7 @@ class GameState:
     night_deaths: list[int] = field(default_factory=list)
     pending_hunter: Optional[int] = None
     votes: dict[int, Optional[int]] = field(default_factory=dict)
+    tied_candidates: list[int] = field(default_factory=list)
     events: list[dict] = field(default_factory=list)
     private_events: list[dict] = field(default_factory=list)
 
@@ -183,8 +185,11 @@ class RuleEngine:
     def begin_night(self, game: GameState) -> Phase:
         self._require_phase(game, Phase.ROLE_REVEAL, Phase.MORNING,
                             Phase.EXILE_RESOLUTION, Phase.HUNTER_RESOLUTION)
+        if game.phase != Phase.ROLE_REVEAL:
+            game.round_number += 1
         game.wolf_target = None
         game.night_deaths = []
+        game.tied_candidates = []
         for player in game.players:
             player.wolf_votes.clear()
         game.votes.clear()
@@ -198,7 +203,7 @@ class RuleEngine:
         target = self._target(game, actor, action.target_seat)
         if target.role == Role.WOLF:
             raise ValueError("狼人不能袭击狼人队友")
-        if action.target_seat in actor.wolf_votes:
+        if actor.wolf_votes:
             raise ValueError("本轮已提交袭击意向")
         actor.wolf_votes.append(action.target_seat)
         game.private_events.append({"type": "wolf_vote", "actor": actor.seat,
@@ -220,8 +225,11 @@ class RuleEngine:
         self._require_phase(game, Phase.NIGHT_SEER)
         actor = self._living_actor(game, action.actor_seat, Role.SEER)
         target = self._target(game, actor, action.target_seat)
+        if actor.seer_last_check_round == game.round_number:
+            raise ValueError("本轮已经完成查验")
         if target.seat in actor.seer_results:
             raise ValueError("本局已经查验过该玩家")
+        actor.seer_last_check_round = game.round_number
         result = (target.role.value if game.rules.seer_result_mode == "role"
                   else ("狼人阵营" if target.role == Role.WOLF else "好人阵营"))
         actor.seer_results[target.seat] = result
@@ -291,7 +299,7 @@ class RuleEngine:
         return game.night_deaths
 
     def cast_vote(self, game: GameState, action: Action) -> None:
-        self._require_phase(game, Phase.DAY_VOTE)
+        self._require_phase(game, Phase.DAY_VOTE, Phase.TIE_RESOLUTION)
         actor = self._living_actor(game, action.actor_seat)
         if actor.seat in game.votes:
             raise ValueError("已经投过票")
@@ -300,6 +308,8 @@ class RuleEngine:
         elif action.action_type == "vote":
             target_player = self._target(game, actor, action.target_seat)
             target = target_player.seat
+            if game.phase == Phase.TIE_RESOLUTION and target not in game.tied_candidates:
+                raise ValueError("复投只能选择上一轮平票玩家")
         else:
             raise ValueError("未知投票操作")
         game.votes[actor.seat] = target
@@ -307,21 +317,33 @@ class RuleEngine:
             self.resolve_vote(game)
 
     def resolve_vote(self, game: GameState) -> Optional[int]:
-        self._require_phase(game, Phase.DAY_VOTE)
+        self._require_phase(game, Phase.DAY_VOTE, Phase.TIE_RESOLUTION)
+        living_seats = {p.seat for p in game.living()}
+        if set(game.votes) != living_seats:
+            raise ValueError("所有存活玩家完成投票后才能结算")
+        was_tie_revote = game.phase == Phase.TIE_RESOLUTION
         counts: dict[int, int] = {}
         for target in game.votes.values():
             if target is not None:
                 counts[target] = counts.get(target, 0) + 1
+        game.votes.clear()
         if not counts:
+            game.tied_candidates = []
             game.phase = Phase.NIGHT_WOLF
             return None
         high = max(counts.values())
         leaders = sorted(seat for seat, count in counts.items() if count == high)
         if len(leaders) > 1:
-            game.phase = (Phase.TIE_RESOLUTION if game.rules.tie_policy == "revote"
-                          else Phase.NIGHT_WOLF)
-            game.emit("vote_tie", tied=leaders, policy=game.rules.tie_policy)
+            if game.rules.tie_policy == "revote" and not was_tie_revote:
+                game.tied_candidates = leaders
+                game.phase = Phase.TIE_RESOLUTION
+            else:
+                game.tied_candidates = []
+                game.phase = Phase.NIGHT_WOLF
+            game.emit("vote_tie", tied=leaders, policy=game.rules.tie_policy,
+                      revote=not was_tie_revote and game.rules.tie_policy == "revote")
             return None
+        game.tied_candidates = []
         exiled = leaders[0]
         game.player(exiled).alive = False
         game.emit("player_exiled", seat=exiled,
