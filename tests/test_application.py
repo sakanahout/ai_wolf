@@ -1,7 +1,7 @@
 import unittest
 
 from application import ApplicationError, GameApplication
-from core_engine import Phase
+from core_engine import Phase, Role
 
 
 class GameApplicationTests(unittest.TestCase):
@@ -106,7 +106,7 @@ class GameApplicationTests(unittest.TestCase):
 
     def test_dead_human_hunter_receives_only_pending_hunter_actions(self):
         hunter = self.game.player(0)
-        hunter.role = __import__("core_engine").Role.HUNTER
+        hunter.role = Role.HUNTER
         hunter.alive = False
         self.game.phase = Phase.HUNTER_RESOLUTION
         self.game.pending_hunter = 0
