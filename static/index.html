@@ -33,7 +33,7 @@ button:disabled{opacity:.45}.hidden{display:none!important}
 .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:750;color:#f1dfc5;background:#160f19d9;border:1px solid #896846;border-radius:20px;padding:3px 8px;max-width:100%}
 .pstate{font-size:9px;color:#d2b9b5;text-shadow:0 1px 4px #000}
 .player.you .pname{border-color:#f2d18d;color:#ffe3a5}.player.dead{opacity:.32;filter:grayscale(1)}
-.player.speaking .cloak{filter:drop-shadow(0 0 9px #f1c77b)}.player.speaking .pname{background:#76522f}
+.player.speaking .cloak{filter:drop-shadow(0 0 9px #f1c77b)}.player.speaking .pname{background:#76522f}.player.target-selected .pname{border-color:#f4d27c;background:#76522f;box-shadow:0 0 16px #f0bd66}.player.selectable{cursor:pointer}
 #seat0{left:50%;top:6%}#seat1{left:83%;top:23%}#seat2{left:91%;top:55%}#seat3{left:77%;top:84%}#seat4{left:50%;top:94%}#seat5{left:23%;top:84%}#seat6{left:9%;top:55%}#seat7{left:17%;top:23%}
 #bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,34%);gap:8px;min-height:0}
 #actionBox{display:flex;align-items:center;gap:10px;padding:10px 12px}.actionTitle{color:var(--gold);font-weight:800;white-space:nowrap}
@@ -164,6 +164,7 @@ function render(g){
  $('actionControls').innerHTML='<select id="actionType">'+actionOptions+'</select><select id="actionTarget">'+options+'</select><button id="submitAction">确认行动</button>';
  const refreshTarget=()=>{const a=actions.find(x=>x.type===$('actionType').value);const targets=a?.target_options||[];$('actionTarget').innerHTML=targets.map(seat=>{const p=g.players.find(x=>x.seat===seat);return '<option value="'+seat+'">'+esc(p?.name||('座位'+seat))+'</option>';}).join('');$('actionTarget').style.display=targets.length?'':'none';};
  $('actionType').onchange=refreshTarget;refreshTarget();
+ document.querySelectorAll('.player').forEach(el=>{el.onclick=()=>{const sel=$('actionTarget');if(!sel||sel.style.display==='none')return;const seat=Number(el.id.replace('seat',''));if([...sel.options].some(o=>Number(o.value)===seat)){sel.value=String(seat);document.querySelectorAll('.player').forEach(x=>x.classList.toggle('target-selected',x===el));}};});
  $('submitAction').onclick=async()=>{const a=actions.find(x=>x.type===$('actionType').value);const target=a?.target_options?.length?Number($('actionTarget').value):null;const btn=$('submitAction');btn.disabled=true;btn.textContent='提交中…';try{const result=await api('/api/games/'+gameId+'/actions',{action_type:a.type,target_seat:target});render(result.state);}catch(e){btn.disabled=false;btn.textContent='确认行动';alert(e.message);}};
 }
 $('start').onclick=async()=>{const btn=$('start');btn.disabled=true;try{$('notice').textContent='正在安排座次……';const g=await api('/api/games',{name:$('name').value});gameId=g.game_id;session=g.player_session;spokenEventCount=null;localStorage.setItem('twilight_game_id',gameId);localStorage.setItem('twilight_player_session',session);render(g);}catch(e){$('notice').textContent=e.message;btn.disabled=false;}};
