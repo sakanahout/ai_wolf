@@ -93,5 +93,61 @@ class CoreEngineTests(unittest.TestCase):
         self.assertEqual(self.engine.check_winner(self.game), "好人阵营")
 
 
+    def test_wolf_can_submit_only_one_attack_vote_per_round(self):
+        wolves = [p for p in self.game.players if p.role == Role.WOLF]
+        target = next(p for p in self.game.players if p.role != Role.WOLF)
+        self.game.phase = Phase.NIGHT_WOLF
+        self.engine.wolf_vote(self.game, Action(wolves[0].seat, "wolf_vote", target.seat))
+        another_target = next(p for p in self.game.players
+                              if p.role != Role.WOLF and p.seat != target.seat)
+        with self.assertRaises(ValueError):
+            self.engine.wolf_vote(self.game, Action(wolves[0].seat, "wolf_vote", another_target.seat))
+
+    def test_seer_can_check_only_once_per_round(self):
+        seer = next(p for p in self.game.players if p.role == Role.SEER)
+        targets = [p for p in self.game.players if p.seat != seer.seat][:2]
+        self.game.phase = Phase.NIGHT_SEER
+        self.engine.seer_check(self.game, Action(seer.seat, "seer_check", targets[0].seat))
+        self.game.phase = Phase.NIGHT_SEER
+        with self.assertRaises(ValueError):
+            self.engine.seer_check(self.game, Action(seer.seat, "seer_check", targets[1].seat))
+
+    def test_begin_night_advances_round_after_first_round(self):
+        self.game.phase = Phase.MORNING
+        self.game.round_number = 1
+        self.engine.begin_night(self.game)
+        self.assertEqual(self.game.round_number, 2)
+
+    def test_vote_resolution_requires_every_living_player(self):
+        self.game.phase = Phase.DAY_VOTE
+        self.game.votes[0] = None
+        with self.assertRaises(ValueError):
+            self.engine.resolve_vote(self.game)
+
+    def test_tie_revote_is_restricted_to_tied_candidates_and_closes(self):
+        self.game.rules = RulesConfig(tie_policy="revote")
+        self.game.phase = Phase.DAY_VOTE
+        first, second = 6, 7
+        for seat in range(4):
+            self.engine.cast_vote(self.game, Action(seat, "vote", first))
+        for seat in range(4, 6):
+            self.engine.cast_vote(self.game, Action(seat, "vote", second))
+        self.engine.cast_vote(self.game, Action(6, "vote", second))
+        self.engine.cast_vote(self.game, Action(7, "vote", first))
+        self.assertEqual(self.game.phase, Phase.TIE_RESOLUTION)
+        self.assertEqual(self.game.tied_candidates, [first, second])
+        with self.assertRaises(ValueError):
+            self.engine.cast_vote(self.game, Action(0, "vote", 1))
+        for seat in range(4):
+            self.engine.cast_vote(self.game, Action(seat, "vote", first))
+        for seat in range(4, 6):
+            self.engine.cast_vote(self.game, Action(seat, "vote", second))
+        self.engine.cast_vote(self.game, Action(6, "vote", second))
+        self.engine.cast_vote(self.game, Action(7, "vote", first))
+        self.assertEqual(self.game.phase, Phase.NIGHT_WOLF)
+        self.assertEqual(self.game.tied_candidates, [])
+
+
+
 if __name__ == "__main__":
     unittest.main()
