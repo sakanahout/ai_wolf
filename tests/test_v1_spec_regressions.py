@@ -55,5 +55,14 @@ class V1SpecRegressionTests(unittest.TestCase):
                 web_app.games.sessions.pop(token, None)
 
 
+    def test_human_is_displayed_as_seat_seven_and_ai_seats_are_shuffled_by_server(self):
+        app = GameApplication()
+        created = app.create("seat-seven-regression", [f"Seat-{i}" for i in range(8)], human_seat=0, seed=31)
+        state = app.viewer_state("seat-seven-regression", created["player_session"])
+        self.assertEqual(state["you"]["display_seat"], 7)
+        self.assertEqual(next(p for p in state["players"] if p["is_you"])["display_seat"], 7)
+        self.assertEqual(sorted(p["display_seat"] for p in state["players"]), list(range(1, 9)))
+
+
 if __name__ == "__main__":
     unittest.main()
