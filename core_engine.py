@@ -269,7 +269,25 @@ class RuleEngine:
         kind = action.action_type
         if kind == "witch_skip":
             game.phase = Phase.NIGHT_RESOLUTION
+            game.emit("phase_changed", phase=game.phase.value)
             return
+        if kind not in {"witch_save", "witch_poison"}:
+            raise ValueError("未知女巫操作")
+
+        # A potion can be used only once in the game. When the rules allow
+        # both potions in one night, the witch remains in this phase after
+        # the first potion so the second action can be submitted.
+        current_round_actions = [
+            e for e in game.private_events
+            if e.get("viewer") == actor.seat
+            and e.get("round") == game.round_number
+            and e.get("type") in {"witch_save", "witch_poison"}
+        ]
+        other_type = "witch_poison" if kind == "witch_save" else "witch_save"
+        if (not game.rules.witch_can_use_both_potions_same_night
+                and any(e.get("type") == other_type for e in current_round_actions)):
+            raise ValueError("当前规则不允许同夜使用两种药剂")
+
         if kind == "witch_save":
             if not actor.antidote_available:
                 raise ValueError("解药已经使用")
@@ -280,20 +298,28 @@ class RuleEngine:
             actor.antidote_available = False
             game.private_events.append({"type": "witch_save", "viewer": actor.seat,
                                         "target": game.wolf_target, "round": game.round_number})
-        elif kind == "witch_poison":
+        else:
             if not actor.poison_available:
                 raise ValueError("毒药已经使用")
-            if game.wolf_target is not None and not game.rules.witch_can_use_both_potions_same_night:
-                if any(e.get("type") == "witch_save" and e.get("viewer") == actor.seat
-                       and e.get("round") == game.round_number for e in game.private_events):
-                    raise ValueError("当前规则不允许同夜使用两种药剂")
             target = self._target(game, actor, action.target_seat)
             actor.poison_available = False
             game.private_events.append({"type": "witch_poison", "viewer": actor.seat,
                                         "target": target.seat, "round": game.round_number})
-        else:
-            raise ValueError("未知女巫操作")
+
+        if game.rules.witch_can_use_both_potions_same_night:
+            both_used_this_night = (
+                any(e.get("type") == "witch_save" for e in current_round_actions)
+                or kind == "witch_save"
+            ) and (
+                any(e.get("type") == "witch_poison" for e in current_round_actions)
+                or kind == "witch_poison"
+            )
+            if not both_used_this_night:
+                game.emit("witch_action_recorded", action=kind)
+                return
+
         game.phase = Phase.NIGHT_RESOLUTION
+        game.emit("phase_changed", phase=game.phase.value)
 
     def resolve_night(self, game: GameState) -> list[int]:
         self._require_phase(game, Phase.NIGHT_RESOLUTION)
