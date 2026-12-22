@@ -50,6 +50,26 @@ class GameApplicationTests(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "ACTION_NOT_ALLOWED")
         self.assertEqual(before, self.game.events)
 
+    def test_idempotency_key_cannot_be_reused_for_different_action(self):
+        self.game.phase = Phase.DAY_VOTE
+        self.app.submit_action(
+            "app-test", self.session, "abstain", None, "same-key"
+        )
+        with self.assertRaises(ApplicationError) as ctx:
+            self.app.submit_action(
+                "app-test", self.session, "vote", 1, "same-key"
+            )
+        self.assertEqual(ctx.exception.code, "IDEMPOTENCY_KEY_REUSED")
+
+    def test_private_events_are_not_in_viewer_public_event_stream(self):
+        self.game.private_events.append({
+            "type": "seer_result", "viewer": 3, "target": 5,
+            "result": "狼人阵营",
+        })
+        state = self.app.viewer_state("app-test", self.session)
+        self.assertNotIn("private_events", state)
+        self.assertNotIn("seer_result", str(state["events"]))
+
 
 if __name__ == "__main__":
     unittest.main()
