@@ -4,7 +4,10 @@ import json
 import os
 from typing import Any
 
-from openai import AsyncOpenAI
+try:
+    from openai import AsyncOpenAI
+except ImportError:
+    AsyncOpenAI = None
 
 
 class AIDecisionError(Exception):
@@ -16,7 +19,8 @@ class AIController:
 
     def __init__(self) -> None:
         self.model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
-        self.client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY")) if os.getenv("OPENAI_API_KEY") else None
+        self.client = (AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+                       if AsyncOpenAI is not None and os.getenv("OPENAI_API_KEY") else None)
 
     @staticmethod
     def fallback_action(view: dict[str, Any]) -> dict[str, Any]:
