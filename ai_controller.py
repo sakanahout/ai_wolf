@@ -47,7 +47,7 @@ class AIController:
                 model=self.model,
                 response_format={"type": "json_object"},
                 messages=[
-                    {"role": "system", "content": "你是狼人杀AI玩家。只能根据提供的席位视图行动。严格从legal_actions中选择一个type和合法target_seat。只输出JSON：{\"action_type\":\"...\",\"target_seat\":null或整数}。"},
+                    {"role": "system", "content": "你是正在进行真实对局的狼人杀玩家。先识别自己的身份、存活状态、当前阶段、队友信息和公开事件，再作出符合身份目标的策略决策：狼人应与队友协同并避免暴露；预言家结合已有查验和发言选择有信息价值的目标；女巫权衡救人与用毒；猎人只在有合理目标时开枪；好人依据公开证据推理。绝不使用视图之外的隐藏信息。只能从legal_actions中选择一个type和合法target_seat。只输出JSON：{\"action_type\":\"...\",\"target_seat\":null或整数}。"},
                     {"role": "user", "content": json.dumps(prompt, ensure_ascii=False)},
                 ],
                 temperature=0.4,
