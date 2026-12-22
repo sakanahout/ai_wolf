@@ -224,7 +224,8 @@ class RuleEngine:
 
     def begin_night(self, game: GameState) -> Phase:
         self._require_phase(game, Phase.ROLE_REVEAL, Phase.MORNING,
-                            Phase.EXILE_RESOLUTION, Phase.HUNTER_RESOLUTION)
+                            Phase.EXILE_RESOLUTION, Phase.HUNTER_RESOLUTION,
+                            Phase.TIE_RESOLUTION)
         if game.phase != Phase.ROLE_REVEAL:
             game.round_number += 1
         game.wolf_target = None
