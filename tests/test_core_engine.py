@@ -294,6 +294,48 @@ class CoreEngineTests(unittest.TestCase):
         self.assertTrue(wolf_victim.alive)
 
 
+    def test_rules_reject_invalid_night_phase_order(self):
+        with self.assertRaises(ValueError):
+            RulesConfig(night_phase_order=(
+                Phase.NIGHT_WOLF, Phase.NIGHT_SEER,
+                Phase.NIGHT_WITCH, Phase.NIGHT_RESOLUTION,
+            )).validate()
+
+    def test_custom_night_phase_order_is_respected(self):
+        self.game.rules = RulesConfig(night_phase_order=(
+            Phase.NIGHT_WOLF, Phase.NIGHT_GUARD, Phase.NIGHT_SEER,
+            Phase.NIGHT_WITCH, Phase.NIGHT_RESOLUTION,
+        ))
+        self.game.phase = Phase.MORNING
+        self.engine.begin_night(self.game)
+        self.assertEqual(self.game.phase, Phase.NIGHT_WOLF)
+
+    def test_multiple_dead_hunters_resolve_in_sequence(self):
+        hunters = self.game.players[:2]
+        for hunter in hunters:
+            hunter.role = Role.HUNTER
+        target = self.game.players[2]
+        target.role = Role.VILLAGER
+        self.game.night_deaths = [hunters[0].seat, hunters[1].seat]
+        for hunter in hunters:
+            hunter.alive = False
+        self.game.phase = Phase.NIGHT_RESOLUTION
+        # Directly exercise the reaction queue after simultaneous deaths.
+        self.game.pending_hunters = [hunters[1].seat]
+        self.game.pending_hunter = hunters[0].seat
+        self.game.phase = Phase.HUNTER_RESOLUTION
+        self.engine.hunter_shoot(
+            self.game, Action(hunters[0].seat, "hunter_shot", target.seat)
+        )
+        self.assertEqual(self.game.pending_hunter, hunters[1].seat)
+        self.assertEqual(self.game.phase, Phase.HUNTER_RESOLUTION)
+        next_target = self.game.players[3]
+        self.engine.hunter_shoot(
+            self.game, Action(hunters[1].seat, "hunter_shot", next_target.seat)
+        )
+        self.assertIsNone(self.game.pending_hunter)
+        self.assertEqual(self.game.phase, Phase.NIGHT_WOLF)
+
     def test_night_scheduler_skips_guard_when_none_alive(self):
         for p in self.game.players:
             if p.role == Role.GUARD:
