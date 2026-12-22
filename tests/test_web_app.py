@@ -45,7 +45,7 @@ class WebAppTests(unittest.TestCase):
                 created = web_app.games.create(game_id, names, seed=100 + index)
                 game = web_app.games.games[game_id]
                 old_role = game.player(0).role
-                other = next(p for p in game.players if p.seat != 0 and p.role == role)
+                other = next((p for p in game.players if p.seat != 0 and p.role == role), game.player(1))
                 other.role = old_role
                 game.player(0).role = role
                 web_app.games.engine.begin_night(game)
