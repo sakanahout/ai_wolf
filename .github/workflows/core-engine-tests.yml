@@ -20,3 +20,7 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run deterministic rules tests
         run: python -m unittest discover -s tests -v
+      - name: Validate browser JavaScript syntax
+        run: |
+          python -c "from pathlib import Path; s=Path('static/index.html').read_text(); Path('/tmp/tavern.js').write_text(s.split('<script>', 1)[1].split('</script>', 1)[0])"
+          node --check /tmp/tavern.js
