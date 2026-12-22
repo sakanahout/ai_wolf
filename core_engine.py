@@ -359,7 +359,9 @@ class RuleEngine:
     def hunter_shoot(self, game: GameState, action: Action) -> Optional[int]:
         self._require_phase(game, Phase.HUNTER_RESOLUTION)
         hunter = game.player(action.actor_seat)
-        if hunter.role != Role.HUNTER or hunter.alive or not hunter.hunter_shot_available:
+        if (hunter.role != Role.HUNTER or hunter.alive
+                or not hunter.hunter_shot_available
+                or game.pending_hunter != hunter.seat):
             raise ValueError("当前猎人不能发动技能")
         if action.action_type == "hunter_skip" and game.rules.hunter_may_abstain:
             game.pending_hunter = None
