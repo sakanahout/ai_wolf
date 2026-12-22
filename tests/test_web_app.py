@@ -4,7 +4,7 @@ import uuid
 
 import app as web_app
 from fastapi.testclient import TestClient
-from core_engine import Role
+from core_engine import Phase, Role
 from ai_controller import AIController
 
 
@@ -110,6 +110,19 @@ class WebAppTests(unittest.TestCase):
                 self.assertIsNone(player["role"])
         denied = client.get("/api/games/" + payload["game_id"])
         self.assertEqual(denied.status_code, 400)
+        game = web_app.games.games[payload["game_id"]]
+        for player in game.players:
+            player.alive = True
+        game.winner = None
+        game.phase = Phase.MORNING
+        web_app.games.engine.begin_day_speech(game)
+        spoken = client.post(
+            "/api/games/" + payload["game_id"] + "/speak",
+            json={"content": "我根据公开信息作出判断。"},
+            headers={"X-Player-Session": payload["player_session"]},
+        )
+        self.assertEqual(spoken.status_code, 200)
+        self.assertEqual(spoken.json()["phase"], "day_vote")
 
 if __name__ == "__main__":
     unittest.main()
