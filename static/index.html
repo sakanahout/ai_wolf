@@ -150,7 +150,7 @@ function render(g){
  const speechEvents=(g.events||[]).filter(e=>e.type==='player_spoke');if(spokenEventCount===null)spokenEventCount=speechEvents.length;else if(speechEvents.length>spokenEventCount){speechEvents.slice(spokenEventCount).forEach(e=>{if(e.seat!==g.you.seat&&'speechSynthesis' in window){const name=g.players.find(p=>p.seat===e.seat)?.name||('座位'+e.seat);const utterance=new SpeechSynthesisUtterance(name+'：'+e.content);utterance.lang='zh-CN';utterance.rate=1;window.speechSynthesis.speak(utterance);}});spokenEventCount=speechEvents.length;}
  $('logBox').innerHTML=ev;$('miniLog').textContent=(g.events||[]).slice(-2).map(e=>e.type).join(' · ');
  $('actionControls').innerHTML='';$('actionTitle').textContent=phaseNames[g.phase]||'行动区';
- if(g.phase==='finished'){$('actionControls').textContent='本局结束 · '+g.winner;return;}
+ if(g.phase==='finished'){$('actionControls').innerHTML='<span>本局结束 · '+esc(g.winner)+'</span><button id=\"restartGame\">再开一局</button>';$('restartGame').onclick=()=>{localStorage.removeItem('twilight_game_id');localStorage.removeItem('twilight_player_session');gameId=null;session=null;$('lobby').classList.remove('hidden');$('notice').textContent='';};return;}
  if(!g.you.alive && g.phase!=='hunter_resolution'){$('actionControls').textContent='你已离场，正在观战。';return;}
  if(g.phase==='day_speech' && g.current_speaker===g.you.seat){
   $('actionControls').innerHTML='<textarea id="speech" maxlength="1000" placeholder="说出你的判断……"></textarea><button id="speakBtn">发表观点</button>';
