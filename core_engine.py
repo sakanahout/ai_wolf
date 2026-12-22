@@ -64,6 +64,10 @@ class RulesConfig:
     seer_result_mode: str = "faction"  # faction | role
     wolf_win_condition: str = "parity"  # parity | all_special_eliminated
     reveal_role_on_death: bool = True
+    night_phase_order: tuple[Phase, ...] = (
+        Phase.NIGHT_GUARD, Phase.NIGHT_WOLF, Phase.NIGHT_SEER,
+        Phase.NIGHT_WITCH, Phase.NIGHT_RESOLUTION,
+    )
 
     def validate(self) -> None:
         if self.tie_policy not in {"no_exile", "revote"}:
@@ -72,6 +76,14 @@ class RulesConfig:
             raise ValueError("不支持的预言家查验结果")
         if self.wolf_win_condition not in {"parity", "all_special_eliminated"}:
             raise ValueError("不支持的狼人胜利条件")
+        actionable = {Phase.NIGHT_GUARD, Phase.NIGHT_WOLF,
+                      Phase.NIGHT_SEER, Phase.NIGHT_WITCH}
+        if (not self.night_phase_order
+                or self.night_phase_order[-1] != Phase.NIGHT_RESOLUTION
+                or self.night_phase_order.count(Phase.NIGHT_RESOLUTION) != 1
+                or set(self.night_phase_order[:-1]) != actionable
+                or len(self.night_phase_order) != len(actionable) + 1):
+            raise ValueError("夜间行动顺序必须包含各行动阶段一次，并以结算阶段结束")
 
 
 @dataclass
@@ -110,6 +122,7 @@ class GameState:
     guard_target: Optional[int] = None
     night_deaths: list[int] = field(default_factory=list)
     pending_hunter: Optional[int] = None
+    pending_hunters: list[int] = field(default_factory=list)
     votes: dict[int, Optional[int]] = field(default_factory=dict)
     tied_candidates: list[int] = field(default_factory=list)
     events: list[dict] = field(default_factory=list)
@@ -186,8 +199,7 @@ class RuleEngine:
 
     def _set_night_phase(self, game: GameState, phase: Phase) -> Phase:
         """Move to the next actionable night phase, skipping eliminated roles."""
-        order = [Phase.NIGHT_GUARD, Phase.NIGHT_WOLF, Phase.NIGHT_SEER,
-                 Phase.NIGHT_WITCH, Phase.NIGHT_RESOLUTION]
+        order = list(game.rules.night_phase_order)
         index = order.index(phase)
         while index < len(order) - 1:
             candidate = order[index]
@@ -219,6 +231,7 @@ class RuleEngine:
         game.night_deaths = []
         game.tied_candidates = []
         game.pending_hunter = None
+        game.pending_hunters.clear()
         for player in game.players:
             player.wolf_votes.clear()
         game.votes.clear()
@@ -354,16 +367,16 @@ class RuleEngine:
             game.player(seat).alive = False
         game.night_deaths = sorted(set(deaths))
         game.emit("night_resolved", deaths=list(game.night_deaths))
-        dead_hunter = next((p for p in game.players
-                            if p.role == Role.HUNTER and not p.alive
-                            and p.hunter_shot_available
-                            and ((p.seat in game.night_deaths)
-                                 and (p.seat not in poisoned or game.rules.hunter_can_shoot_on_poison_death))), None)
-        if dead_hunter is not None:
-            game.pending_hunter = dead_hunter.seat
-            game.phase = Phase.HUNTER_RESOLUTION
-        else:
-            game.phase = Phase.MORNING
+        eligible_hunters = [
+            p.seat for p in game.players
+            if p.role == Role.HUNTER and not p.alive and p.hunter_shot_available
+            and p.seat in game.night_deaths
+            and (p.seat not in poisoned or game.rules.hunter_can_shoot_on_poison_death)
+        ]
+        game.pending_hunters = sorted(eligible_hunters)
+        game.pending_hunter = game.pending_hunters.pop(0) if game.pending_hunters else None
+        game.phase = (Phase.HUNTER_RESOLUTION if game.pending_hunter is not None
+                      else Phase.MORNING)
         self.check_winner(game)
         return game.night_deaths
 
@@ -433,10 +446,14 @@ class RuleEngine:
                 or game.pending_hunter != hunter.seat):
             raise ValueError("当前猎人不能发动技能")
         if action.action_type == "hunter_skip" and game.rules.hunter_may_abstain:
-            game.pending_hunter = None
-            self.check_winner(game)
-            if game.winner is None:
-                game.phase = Phase.NIGHT_WOLF
+            game.pending_hunter = (game.pending_hunters.pop(0)
+                                    if game.pending_hunters else None)
+            if game.pending_hunter is not None:
+                game.phase = Phase.HUNTER_RESOLUTION
+            else:
+                self.check_winner(game)
+                if game.winner is None:
+                    game.phase = Phase.NIGHT_WOLF
             return None
         if action.action_type != "hunter_shot":
             raise ValueError("未知猎人操作")
@@ -444,10 +461,14 @@ class RuleEngine:
         hunter.hunter_shot_available = False
         target.alive = False
         game.emit("hunter_shot", hunter=hunter.seat, target=target.seat)
-        game.pending_hunter = None
-        self.check_winner(game)
-        if game.winner is None:
-            game.phase = Phase.NIGHT_WOLF
+        game.pending_hunter = (game.pending_hunters.pop(0)
+                                if game.pending_hunters else None)
+        if game.pending_hunter is not None:
+            game.phase = Phase.HUNTER_RESOLUTION
+        else:
+            self.check_winner(game)
+            if game.winner is None:
+                game.phase = Phase.NIGHT_WOLF
         return target.seat
 
     def check_winner(self, game: GameState) -> Optional[str]:
