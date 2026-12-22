@@ -427,5 +427,23 @@ class CoreEngineTests(unittest.TestCase):
         self.assertFalse(any(e["type"] == "witch_action_recorded" for e in self.game.events))
         self.assertTrue(any(e.get("type") == "witch_save" for e in self.game.private_events))
 
+
+    def test_custom_nine_and_twelve_seat_boards_are_data_driven(self):
+        role_counts_9 = {
+            Role.WOLF: 3, Role.SEER: 1, Role.WITCH: 1,
+            Role.HUNTER: 1, Role.VILLAGER: 3,
+        }
+        board9 = BoardConfig("custom_9", 9, role_counts_9)
+        game9 = create_game("custom-9", [f"P{i}" for i in range(9)], board=board9, seed=9)
+        self.assertEqual(len(game9.players), 9)
+        role_counts_12 = {
+            Role.WOLF: 3, Role.SEER: 1, Role.WITCH: 1,
+            Role.HUNTER: 1, Role.GUARD: 1, Role.VILLAGER: 5,
+        }
+        board12 = BoardConfig("custom_12", 12, role_counts_12)
+        game12 = create_game("custom-12", [f"P{i}" for i in range(12)], board=board12, seed=12)
+        self.assertEqual(len(game12.players), 12)
+        self.assertEqual(sum(board12.role_counts.values()), 12)
+
 if __name__ == "__main__":
     unittest.main()
