@@ -398,5 +398,13 @@ class CoreEngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.engine.submit_speech(self.game, seat, "x" * 1001)
 
+
+    def test_all_abstentions_start_next_night(self):
+        self.game.phase = Phase.DAY_VOTE
+        for player in self.game.living():
+            self.engine.cast_vote(self.game, Action(player.seat, "abstain"))
+        self.assertEqual(self.game.round_number, 2)
+        self.assertIn(self.game.phase, {Phase.NIGHT_GUARD, Phase.NIGHT_WOLF})
+
 if __name__ == "__main__":
     unittest.main()
