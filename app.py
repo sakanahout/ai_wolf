@@ -95,16 +95,16 @@ async def advance_ai(game_id: str):
             if game.speech_cursor >= len(game.speech_order):
                 game.phase = Phase.DAY_VOTE
                 continue
-            remaining = game.speech_order[game.speech_cursor:]
-            if any(game.player(seat).is_human for seat in remaining):
+            # Process exactly the current speaker. A later human turn must not
+            # block AI speakers scheduled before that human turn.
+            seat = game.speech_order[game.speech_cursor]
+            if game.player(seat).is_human:
                 return
-            views = [games.ai_view(game_id, seat) for seat in remaining]
-            speeches = await asyncio.gather(*(ai.generate_speech(view) for view in views))
-            for seat, speech in zip(remaining, speeches):
-                if game.phase != Phase.DAY_SPEECH or game.speech_cursor >= len(game.speech_order):
-                    break
-                if game.speech_order[game.speech_cursor] != seat:
-                    break
+            view = games.ai_view(game_id, seat)
+            speech = await ai.generate_speech(view)
+            if (game.phase == Phase.DAY_SPEECH
+                    and game.speech_cursor < len(game.speech_order)
+                    and game.speech_order[game.speech_cursor] == seat):
                 games.submit_ai_speech(game_id, seat, speech)
             continue
         return
