@@ -1,0 +1,80 @@
+from __future__ import annotations
+
+import json
+import os
+from typing import Any
+
+from openai import AsyncOpenAI
+
+
+class AIDecisionError(Exception):
+    pass
+
+
+class AIController:
+    """AI adapter that receives only a seat-scoped observation and legal actions."""
+
+    def __init__(self) -> None:
+        self.model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
+        self.client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY")) if os.getenv("OPENAI_API_KEY") else None
+
+    @staticmethod
+    def fallback_action(view: dict[str, Any]) -> dict[str, Any]:
+        actions = view.get("legal_actions", [])
+        if not actions:
+            raise AIDecisionError("No legal action available")
+        preferred = ["witch_skip", "guard_skip", "hunter_skip", "abstain"]
+        for kind in preferred:
+            for action in actions:
+                if action.get("type") == kind:
+                    return {"action_type": kind, "target_seat": None}
+        action = actions[0]
+        targets = action.get("target_options", [])
+        return {"action_type": action["type"], "target_seat": targets[0] if targets else None}
+
+    async def choose_action(self, view: dict[str, Any]) -> dict[str, Any]:
+        fallback = self.fallback_action(view)
+        if self.client is None:
+            return fallback
+        actions = view.get("legal_actions", [])
+        prompt = {"seat_view": view, "legal_actions": actions}
+        try:
+            response = await self.client.chat.completions.create(
+                model=self.model,
+                response_format={"type": "json_object"},
+                messages=[
+                    {"role": "system", "content": "你是狼人杀AI玩家。只能根据提供的席位视图行动。严格从legal_actions中选择一个type和合法target_seat。只输出JSON：{\"action_type\":\"...\",\"target_seat\":null或整数}。"},
+                    {"role": "user", "content": json.dumps(prompt, ensure_ascii=False)},
+                ],
+                temperature=0.4,
+            )
+            data = json.loads(response.choices[0].message.content or "{}")
+            kind = data.get("action_type")
+            target = data.get("target_seat")
+            match = next((item for item in actions if item.get("type") == kind), None)
+            if match is None:
+                return fallback
+            if "target_options" in match and target not in match["target_options"]:
+                return fallback
+            if "target_options" not in match and target is not None:
+                return fallback
+            return {"action_type": kind, "target_seat": target}
+        except Exception:
+            return fallback
+
+    async def generate_speech(self, view: dict[str, Any]) -> str:
+        if self.client is None:
+            role = view.get("you", {}).get("role", "旅人")
+            return "我会结合目前公开的信息继续观察，暂时不急于下结论。" if role != "狼人" else "我建议先梳理昨夜结果和每个人的发言，再决定投票方向。"
+        try:
+            response = await self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": "你是狼人杀游戏中的一名玩家。只能使用提供的席位视图和公开发言，不得声称知道隐藏身份。用自然中文简短发言，约40至100字。"},
+                    {"role": "user", "content": json.dumps(view, ensure_ascii=False)},
+                ],
+                temperature=0.7,
+            )
+            return (response.choices[0].message.content or "我暂时没有更多补充。").strip()[:400]
+        except Exception:
+            return "我会结合目前公开的信息继续观察，暂时不急于下结论。"
