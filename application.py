@@ -128,7 +128,15 @@ class GameApplication:
 
     def legal_actions(self, game: GameState, seat: int) -> list[dict[str, Any]]:
         actor = game.player(seat)
-        if not actor.alive or game.winner is not None:
+        if game.winner is not None:
+            return []
+        if phase_is_hunter := (game.phase == Phase.HUNTER_RESOLUTION and game.pending_hunter == seat):
+            if actor.role == Role.HUNTER and not actor.alive and actor.hunter_shot_available:
+                actions = [{"type": "hunter_shot", "target_options": [s for s in game.living() if s.seat != seat]}]
+                if game.rules.hunter_may_abstain:
+                    actions.append({"type": "hunter_skip"})
+                return actions
+        if not actor.alive:
             return []
         living = [p.seat for p in game.living()]
         other_living = [s for s in living if s != seat]
@@ -160,11 +168,6 @@ class GameApplication:
             elif game.rules.witch_can_use_both_potions_same_night:
                 actions = [a for a in actions if a["type"] == "witch_skip"
                            or a["type"] not in used]
-            return actions
-        if phase == Phase.HUNTER_RESOLUTION and game.pending_hunter == seat:
-            actions = [{"type": "hunter_shot", "target_options": other_living}]
-            if actor.hunter_shot_available and game.rules.hunter_may_abstain:
-                actions.append({"type": "hunter_skip"})
             return actions
         if phase in {Phase.DAY_VOTE, Phase.TIE_RESOLUTION} and seat not in game.votes:
             targets = [s for s in other_living
