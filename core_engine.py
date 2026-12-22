@@ -388,6 +388,7 @@ class RuleEngine:
     def begin_day_speech(self, game: GameState) -> Phase:
         self._require_phase(game, Phase.MORNING)
         game.speech_order = [p.seat for p in game.living()]
+        random.shuffle(game.speech_order)
         game.speech_cursor = 0
         game.speeches.clear()
         game.phase = Phase.DAY_SPEECH if game.speech_order else Phase.DAY_VOTE
@@ -400,8 +401,8 @@ class RuleEngine:
         actor = self._living_actor(game, seat)
         if not isinstance(content, str) or not content.strip():
             raise ValueError("发言内容不能为空")
-        if len(content) > 1000:
-            raise ValueError("发言不能超过1000字")
+        if len(content) > 60:
+            raise ValueError("发言不能超过60字")
         if game.speech_cursor >= len(game.speech_order):
             raise ValueError("发言环节已经结束")
         if actor.seat != game.speech_order[game.speech_cursor]:
