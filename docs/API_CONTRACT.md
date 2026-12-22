@@ -1,6 +1,6 @@
 # Twilight Tavern V1.0 — API Contract
 
-Status: Design baseline on refactor/core-engine-architecture. No production source changed.
+Status: Implemented baseline on refactor/core-engine-architecture. The FastAPI adapter currently exposes the compatible /api/games routes; the versioned /api/v1 transport and WebSocket stream remain future work.
 
 ## 1. Transport
 
@@ -170,3 +170,12 @@ Return a concise localized user message separately from the error code.
 8. Client cannot impersonate another seat by changing request JSON.
 9. Duplicate or stale action requests do not apply twice.
 10. Seat 0 is authorized and processed exactly like any other seat.
+
+
+## 8. Current implementation notes
+
+- `app.py` uses `GameApplication`; the legacy `engine.py` is no longer the active web-game rules path.
+- The browser receives a per-player session token and sends it in `X-Player-Session`. The token is retained locally to support refresh/reconnect while the in-memory process remains alive.
+- `AIController` receives only `ai_view` and its `legal_actions`; its output is checked again by `GameApplication.submit_ai_action` before reaching `RuleEngine`.
+- Daytime speech uses an ordered seat list. Each speech is validated by the engine, appended to public events, and the last speech advances the game to voting.
+- Current game/session storage is in memory. Restart recovery, durable event storage, WebSocket push, phase timers, and TTS are not yet implemented.
