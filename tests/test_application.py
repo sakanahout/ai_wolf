@@ -103,5 +103,21 @@ class GameApplicationTests(unittest.TestCase):
         self.assertTrue(result["accepted"])
         self.assertEqual(self.game.speeches[0]["seat"], 0)
 
+
+    def test_dead_human_hunter_receives_only_pending_hunter_actions(self):
+        hunter = self.game.player(0)
+        hunter.role = __import__("core_engine").Role.HUNTER
+        hunter.alive = False
+        self.game.phase = Phase.HUNTER_RESOLUTION
+        self.game.pending_hunter = 0
+        state = self.app.viewer_state("app-test", self.session)
+        self.assertEqual({a["type"] for a in state["legal_actions"]},
+                         {"hunter_shot", "hunter_skip"})
+        target = next(p.seat for p in self.game.living())
+        result = self.app.submit_action(
+            "app-test", self.session, "hunter_shot", target, "hunter-action"
+        )
+        self.assertTrue(result["accepted"])
+
 if __name__ == "__main__":
     unittest.main()
