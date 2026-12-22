@@ -1,0 +1,55 @@
+import unittest
+
+from application import ApplicationError, GameApplication
+from core_engine import Phase
+
+
+class GameApplicationTests(unittest.TestCase):
+    def setUp(self):
+        self.app = GameApplication()
+        self.created = self.app.create(
+            "app-test", [f"Seat-{i}" for i in range(8)], seed=13
+        )
+        self.session = self.created["player_session"]
+        self.game = self.app.games["app-test"]
+
+    def test_viewer_projection_redacts_other_living_roles(self):
+        state = self.app.viewer_state("app-test", self.session)
+        self.assertIsNotNone(state["you"]["role"])
+        for player in state["players"]:
+            if not player["is_you"] and player["alive"]:
+                self.assertIsNone(player["role"])
+
+    def test_session_cannot_access_another_game(self):
+        with self.assertRaises(ApplicationError) as ctx:
+            self.app.viewer_state("different-game", self.session)
+        self.assertEqual(ctx.exception.code, "SESSION_INVALID")
+
+    def test_action_uses_authenticated_seat_and_idempotency(self):
+        self.game.phase = Phase.DAY_VOTE
+        result = self.app.submit_action(
+            "app-test", self.session, "abstain", None, "vote-once"
+        )
+        replay = self.app.submit_action(
+            "app-test", self.session, "abstain", None, "vote-once"
+        )
+        self.assertEqual(result, replay)
+        self.assertIn(0, self.game.votes)
+        with self.assertRaises(ApplicationError):
+            self.app.submit_action(
+                "app-test", self.session, "abstain", None, "vote-twice"
+            )
+
+    def test_illegal_action_is_rejected_before_engine_mutation(self):
+        self.game.phase = Phase.MORNING
+        before = list(self.game.events)
+        with self.assertRaises(ApplicationError) as ctx:
+            self.app.submit_action(
+                "app-test", self.session, "wolf_vote", 1, "bad-action"
+            )
+        self.assertEqual(ctx.exception.code, "ACTION_NOT_ALLOWED")
+        self.assertEqual(before, self.game.events)
+
+
+if __name__ == "__main__":
+    unittest.main()
