@@ -373,5 +373,30 @@ class CoreEngineTests(unittest.TestCase):
         self.assertEqual(self.game.phase, Phase.NIGHT_RESOLUTION)
 
 
+
+    def test_day_speech_follows_seat_order_and_transitions_to_vote(self):
+        self.game.phase = Phase.MORNING
+        self.engine.begin_day_speech(self.game)
+        self.assertEqual(self.game.phase, Phase.DAY_SPEECH)
+        first = self.game.speech_order[0]
+        second = self.game.speech_order[1]
+        with self.assertRaises(ValueError):
+            self.engine.submit_speech(self.game, second, "还没轮到我")
+        self.engine.submit_speech(self.game, first, "第一位发言")
+        self.assertEqual(self.game.phase, Phase.DAY_SPEECH)
+        for seat in self.game.speech_order[1:]:
+            self.engine.submit_speech(self.game, seat, f"玩家{seat}发言")
+        self.assertEqual(self.game.phase, Phase.DAY_VOTE)
+        self.assertEqual(len(self.game.speeches), 8)
+
+    def test_day_speech_rejects_empty_and_overlong_content(self):
+        self.game.phase = Phase.MORNING
+        self.engine.begin_day_speech(self.game)
+        seat = self.game.speech_order[0]
+        with self.assertRaises(ValueError):
+            self.engine.submit_speech(self.game, seat, "   ")
+        with self.assertRaises(ValueError):
+            self.engine.submit_speech(self.game, seat, "x" * 1001)
+
 if __name__ == "__main__":
     unittest.main()
