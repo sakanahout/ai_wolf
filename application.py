@@ -90,6 +90,36 @@ class GameApplication:
             "events": list(game.events),
         }
 
+    def ai_view(self, game_id: str, seat: int) -> dict[str, Any]:
+        """Return the same least-privilege projection for a server-controlled AI seat."""
+        game = self.games.get(game_id)
+        if game is None:
+            raise ApplicationError("GAME_NOT_FOUND", "游戏不存在")
+        viewer = game.player(seat)
+        wolves = ([p.seat for p in game.living() if p.role == Role.WOLF]
+                  if viewer.alive and viewer.role == Role.WOLF else [])
+        private_results = (list(viewer.seer_results.items())
+                           if viewer.role == Role.SEER else [])
+        return {
+            "game_id": game.game_id,
+            "phase": game.phase.value,
+            "round": game.round_number,
+            "you": {"seat": viewer.seat, "name": viewer.name,
+                    "role": viewer.role.value, "alive": viewer.alive},
+            "players": [{"seat": p.seat, "name": p.name, "alive": p.alive,
+                         "role": p.role.value if p.seat == seat
+                         or (not p.alive and game.rules.reveal_role_on_death)
+                         else None}
+                        for p in game.players],
+            "wolf_teammates": wolves,
+            "private_results": private_results,
+            "abilities": {"antidote": viewer.antidote_available,
+                          "poison": viewer.poison_available,
+                          "hunter_shot": viewer.hunter_shot_available},
+            "legal_actions": self.legal_actions(game, seat),
+            "events": list(game.events),
+        }
+
     def legal_actions(self, game: GameState, seat: int) -> list[dict[str, Any]]:
         actor = game.player(seat)
         if not actor.alive or game.winner is not None:
