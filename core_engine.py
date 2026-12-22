@@ -257,7 +257,6 @@ class RuleEngine:
         game.guard_target = target.seat
         game.private_events.append({"type": "guard_protect", "viewer": actor.seat,
                                     "target": target.seat, "round": game.round_number})
-        game.emit("guard_protection_selected", seat=target.seat)
         self._set_night_phase(game, Phase.NIGHT_GUARD)
 
     def wolf_vote(self, game: GameState, action: Action) -> None:
@@ -351,7 +350,6 @@ class RuleEngine:
                 or kind == "witch_poison"
             )
             if not both_used_this_night:
-                game.emit("witch_action_recorded", action=kind)
                 return
 
         self._set_night_phase(game, Phase.NIGHT_WITCH)
