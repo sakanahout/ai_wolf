@@ -41,7 +41,9 @@ class AIController:
         if self.client is None:
             return fallback
         actions = view.get("legal_actions", [])
-        prompt = {"seat_view": view, "legal_actions": actions}
+        prompt_view = dict(view)
+        prompt_view["events"] = list(view.get("events", []))[-30:]
+        prompt = {"seat_view": prompt_view, "legal_actions": actions}
         try:
             response = await self.client.chat.completions.create(
                 model=self.model,
@@ -75,7 +77,7 @@ class AIController:
                 model=self.model,
                 messages=[
                     {"role": "system", "content": "你是狼人杀游戏中的一名玩家。只能使用提供的席位视图和公开发言，不得声称知道隐藏身份。用自然中文简短发言，约40至100字。"},
-                    {"role": "user", "content": json.dumps(view, ensure_ascii=False)},
+                    {"role": "user", "content": json.dumps({**view, "events": list(view.get("events", []))[-30:]}, ensure_ascii=False)},
                 ],
                 temperature=0.7,
             )
