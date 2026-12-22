@@ -60,6 +60,8 @@ async def advance_ai(game_id: str):
             if phase in {Phase.DAY_VOTE, Phase.TIE_RESOLUTION}:
                 seats = [p.seat for p in game.living() if not p.is_human and p.seat not in game.votes]
             elif phase == Phase.HUNTER_RESOLUTION:
+                if game.pending_hunter is not None and game.player(game.pending_hunter).is_human:
+                    return
                 seats = [game.pending_hunter] if game.pending_hunter is not None else []
             else:
                 seats = [p.seat for p in game.living() if not p.is_human]
