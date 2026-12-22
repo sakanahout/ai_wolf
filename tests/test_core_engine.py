@@ -144,7 +144,8 @@ class CoreEngineTests(unittest.TestCase):
             self.engine.cast_vote(self.game, Action(seat, "vote", second))
         self.engine.cast_vote(self.game, Action(6, "abstain"))
         self.engine.cast_vote(self.game, Action(7, "abstain"))
-        self.assertEqual(self.game.phase, Phase.NIGHT_WOLF)
+        self.assertEqual(self.game.phase, Phase.NIGHT_GUARD)
+        self.assertEqual(self.game.round_number, 2)
         self.assertEqual(self.game.tied_candidates, [])
 
 
