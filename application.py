@@ -6,13 +6,12 @@ This layer authenticates a seat session, exposes viewer-scoped state, and
 routes every accepted command through RuleEngine. Persistence and transport
 (FastAPI/WebSocket) are intentionally separate adapters.
 """
-from dataclasses import asdict
 from secrets import token_urlsafe
 from typing import Any
 
 from core_engine import (
-    Action, BoardConfig, GameState, Phase, Role, RuleEngine, RulesConfig,
-    create_game,
+    Action, BoardConfig, CLASSIC_8, GameState, Phase, Role, RuleEngine,
+    RulesConfig, create_game,
 )
 
 
@@ -37,7 +36,7 @@ class GameApplication:
             raise ApplicationError("GAME_EXISTS", "游戏编号已存在")
         try:
             game = create_game(game_id, names, human_seat,
-                               board=board or __import__("core_engine").CLASSIC_8,
+                               board=board or CLASSIC_8,
                                rules=rules or RulesConfig(), seed=seed)
         except ValueError as exc:
             raise ApplicationError("INVALID_GAME_CONFIG", str(exc)) from exc
@@ -117,7 +116,10 @@ class GameApplication:
                     actions.append({"type": "witch_save"})
             if actor.poison_available:
                 actions.append({"type": "witch_poison", "target_options": other_living})
-            if not game.rules.witch_can_use_both_potions_same_night and used:
+            potion_used = bool(used & {"witch_save", "witch_poison"})
+            if not game.rules.witch_can_use_both_potions_same_night and potion_used:
+                actions = [a for a in actions if a["type"] == "witch_skip"]
+            elif game.rules.witch_can_use_both_potions_same_night:
                 actions = [a for a in actions if a["type"] == "witch_skip"
                            or a["type"] not in used]
             return actions
