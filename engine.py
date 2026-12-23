@@ -87,7 +87,7 @@ class Game:
                 {"seat": p.seat, "name": p.name, "role": p.role, "team": ROLE_TEAM[p.role]}
                 for p in self.players
             ]
-        if self.phase == "night" and viewer.alive and viewer.role == "女巫":
+        if viewer.alive and viewer.role == "女巫":
             result["night_victim"] = self.night_victim
         return result
 
