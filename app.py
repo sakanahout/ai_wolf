@@ -227,7 +227,7 @@ async def pk_speak(gid,req:ActionRequest):
         p=g.player(seat)
         if p.is_human or not p.alive: continue
         fallback=local_speech(g,p)
-        speech=await generate_speech(g,p,fallback)
+        speech=fallback
         g.speeches.append({"seat":p.seat,"name":p.name,"text":speech,"is_human":False})
         g.record(f"{p.name}（PK）：{speech}")
     g.phase="vote"
@@ -283,7 +283,7 @@ async def advance_spectator(gid):
         for p in g.alive():
             if p.is_human: continue
             fallback=local_speech(g,p)
-            speech=await generate_speech(g,p,fallback)
+            speech=fallback
             g.speeches.append({"seat":p.seat,"name":p.name,"text":speech,"is_human":False})
             g.record(f"{p.name}：{speech}")
         g.phase="vote"; g.votes={}; g.voted=[]
@@ -293,7 +293,7 @@ async def advance_spectator(gid):
             p=g.player(seat)
             if not p.alive: continue
             fallback=local_speech(g,p)
-            speech=await generate_speech(g,p,fallback)
+            speech=fallback
             g.speeches.append({"seat":p.seat,"name":p.name,"text":speech,"is_human":False})
             g.record(f"{p.name}（PK）：{speech}")
         g.phase="vote"; g.record("PK发言结束，开始重新投票。")
