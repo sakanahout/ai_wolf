@@ -31,8 +31,22 @@ class ApiFlowTests(unittest.TestCase):
         self.assertEqual(response.status_code,200)
         self.assertTrue(game.witch_antidote is False)
         self.assertTrue(game.player(victim).alive)
-        self.assertEqual(game.phase,"day")
+        self.assertEqual(game.phase,"dawn")
 
+    def test_dawn_hides_roles_until_reveal_then_exposes_recap(self):
+        game=self.make_game(["狼人","狼人","预言家","女巫","猎人","平民","平民","平民"])
+        response=self.client.post("/api/games/api-test/night",json={"target":5})
+        self.assertEqual(response.status_code,200)
+        dawn=response.json()
+        self.assertEqual(dawn["phase"],"dawn")
+        self.assertNotIn("reveal",dawn)
+        self.assertTrue(all("role" not in p for p in dawn["players"]))
+        reveal=self.client.post("/api/games/api-test/reveal")
+        self.assertEqual(reveal.status_code,200)
+        data=reveal.json()
+        self.assertEqual(data["phase"],"finished")
+        self.assertEqual(len(data["reveal"]),8)
+        self.assertIn("nights",data["recap"])
     def test_custom_board_is_rejected_in_first_milestone(self):
         board={"id":"test9","name":"九人测试","seats":9,"roles":{"狼人":2,"预言家":1,"女巫":1,"猎人":1,"平民":4}}
         response=self.client.post("/api/games",json={"name":"Test","board":board})
