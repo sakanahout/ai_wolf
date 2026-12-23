@@ -125,26 +125,75 @@ select,input,textarea{background:#1b1118;border:1px solid #9c7047;color:#f2e4d3}
 <footer id="bottom"><section class="box" id="actionBox"><div class="actionTitle" id="actionTitle">行动区 · 等待开始</div><div id="actionControls"><span style="color:#c4b4b4;font-size:12px">进入酒馆后开始游戏</span></div></section><section class="box side" style="display:flex;flex-direction:column;justify-content:center"><h3>酒馆纪事</h3><div id="miniLog" style="font-size:10px;color:#d8c8c4;max-height:54px;overflow:hidden">今夜，静候旅人入座。</div></section></footer>
 </div>
 <script>
-let gameId=null,last=null;const $=id=>document.getElementById(id);
-async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.detail||'请求失败');return d}
+let gameId=null,last=null;
+const $=id=>document.getElementById(id);
+async function api(path,body){
+ const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ const d=await r.json();if(!r.ok)throw Error(d.detail||'请求失败');return d;
+}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function playerOptions(g,exclude=[]){
+ return g.players.filter(p=>p.alive&&!exclude.includes(p.seat)).map(p=>'<option value="'+p.seat+'">'+safe(p.name)+'（'+(p.seat+1)+'号）</option>').join('');
+}
+function buttonAction(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b}
+function selectControl(id,opts){const s=document.createElement('select');s.id=id;s.innerHTML=opts;return s}
 function setAction(g){
  const c=$('actionControls');c.innerHTML='';
- if(g.phase==='finished'||!g.you.alive){c.textContent=g.winner?'本局结束 · '+g.winner:'你已离场，继续观战';return}
- const opts=g.players.filter(p=>p.alive&&p.seat!==0).map(p=>'<option value="'+p.seat+'">'+p.name+'</option>').join('');
- if(g.phase==='night'){ $('actionTitle').textContent='夜间行动';c.innerHTML='<select id="nightTarget">'+opts+'</select><button id="nightBtn">提交夜间行动</button>'; $('nightBtn').onclick=async()=>{try{render(await api('/api/games/'+gameId+'/night',{seat:0,target:Number($('nightTarget').value)}))}catch(e){alert(e.message)}}}
- else if(g.phase==='day'){ $('actionTitle').textContent='白天发言';c.innerHTML='<textarea id="speech" placeholder="说出你的判断……"></textarea><button id="speakBtn">发表观点</button>'; $('speakBtn').onclick=async()=>{try{const t=$('speech').value.trim();if(!t)return;render(await api('/api/games/'+gameId+'/speak',{seat:0,text:t}))}catch(e){alert(e.message)}}}
- else if(g.phase==='vote'){ $('actionTitle').textContent='投票放逐';c.innerHTML='<select id="voteTarget">'+opts+'</select><button id="voteBtn">确认放逐</button>'; $('voteBtn').onclick=async()=>{try{render(await api('/api/games/'+gameId+'/vote',{seat:0,target:Number($('voteTarget').value)}))}catch(e){alert(e.message)}}}
+ const title=$('actionTitle');
+ if(g.phase==='finished'){
+  title.textContent='本局结束';c.innerHTML='<strong style="color:#e8c995">胜利阵营：'+safe(g.winner)+'</strong><div style="width:100%;margin-top:8px">'+(g.reveal||[]).map(p=>(p.seat+1)+'号 '+safe(p.name)+'：'+safe(p.role)).join('　·　')+'</div>';
+  c.appendChild(buttonAction('再来一局',async()=>{try{const n=await api('/api/games',{name:$('name').value||'旅人'});gameId=n.game_id;render(n)}catch(e){alert(e.message)}}));return;
+ }
+ if(g.phase==='hunter'){
+  title.textContent='猎人技能';c.appendChild(selectControl('hunterTarget','<option value="">不发动技能</option>'+playerOptions(g)));c.appendChild(buttonAction('确认',async()=>{try{const v=$('hunterTarget').value;render(await api('/api/games/'+gameId+'/hunter',{seat:7,target:v===''?null:Number(v)}))}catch(e){alert(e.message)}}));return;
+ }
+ if(!g.you.alive){title.textContent='观战中';c.textContent='你已离场，等待本局结束。';return}
+ if(g.phase==='night'){
+  title.textContent='夜间行动';
+  const exclude=(g.wolf_teammates||[]).map(p=>p.seat);exclude.push(7);
+  if(g.you.role==='狼人'){
+   c.appendChild(selectControl('nightTarget',playerOptions(g,exclude)));
+   const hint=document.createElement('span');hint.textContent='队友：'+((g.wolf_teammates||[]).map(p=>p.name).join('、')||'无');c.appendChild(hint);
+  }else if(g.you.role==='预言家'){
+   c.appendChild(selectControl('nightTarget',playerOptions(g,[7])));
+  }else if(g.you.role==='女巫'){
+   const victim=document.createElement('span');victim.textContent=g.night_victim===null?'今晚暂未公布袭击目标':'今晚有人遭到袭击';c.appendChild(victim);
+   const save=document.createElement('label');save.style.cssText='font-size:12px;white-space:nowrap';save.innerHTML='<input type="checkbox" id="antidote" '+(!g.can_use_antidote?'disabled':'')+'> 使用解药';c.appendChild(save);
+   const poison=selectControl('poisonTarget','<option value="">不使用毒药</option>'+playerOptions(g,[7]));poison.disabled=!g.can_use_poison;c.appendChild(poison);
+  }else{
+   const hint=document.createElement('span');hint.textContent='你今晚没有需要执行的技能。';c.appendChild(hint);
+  }
+  c.appendChild(buttonAction('确认行动',async()=>{try{render(await api('/api/games/'+gameId+'/night',{seat:7,target:$('nightTarget')?Number($('nightTarget').value):null,antidote:!!$('antidote')?.checked,poison_target:$('poisonTarget')&&$('poisonTarget').value!==''?Number($('poisonTarget').value):null}))}catch(e){alert(e.message)}}));
+ }else if(g.phase==='day'){
+  title.textContent='白天发言';
+  c.innerHTML='<textarea id="speech" maxlength="60" placeholder="说出你的判断（最多60字）"></textarea>';
+  const count=document.createElement('span');count.id='charCount';count.textContent='0/60';c.appendChild(count);
+  $('speech').addEventListener('input',()=>count.textContent=$('speech').value.length+'/60');
+  c.appendChild(buttonAction('发表观点',async()=>{try{const t=$('speech').value.trim();if(!t)return alert('请先输入发言');render(await api('/api/games/'+gameId+'/speak',{seat:7,text:t}))}catch(e){alert(e.message)}}));
+ }else if(g.phase==='vote'){
+  title.textContent=g.vote_round?'PK重新投票':'投票放逐';
+  const opts='<option value="">弃票</option>'+playerOptions(g,[7]).split('</option>').filter(Boolean).map(x=>x+'</option>').join('');
+  c.appendChild(selectControl('voteTarget',opts));
+  c.appendChild(buttonAction('确认投票',async()=>{try{const v=$('voteTarget').value;render(await api('/api/games/'+gameId+'/vote',{seat:7,target:v===''?null:Number(v)}))}catch(e){alert(e.message)}}));
+ }
 }
 function render(g){
  last=g;$('lobby').classList.add('hidden');
- $('phase').textContent=({night:'夜晚 · 请保持沉默',day:'白天 · 讨论时间',vote:'投票 · 选择放逐',finished:'游戏结束'})[g.phase]||g.phase;
- $('day').textContent='第 '+g.day+' 天';$('role').textContent=g.you.role;$('myState').textContent=g.you.alive?'你仍在酒馆中。': '你已离场，正在观战。';
- $('summary').textContent=g.phase==='night'?'夜幕降临，行动在暗处进行。':g.phase==='day'?'天色渐明，旅人开始交流。':g.phase==='vote'?'请根据发言作出判断。':'这一局已经结束。';
+ $('phase').textContent=({night:'夜晚 · 行动阶段',day:'白天 · 讨论时间',vote:'投票 · 放逐阶段',hunter:'猎人技能',finished:'游戏结束'})[g.phase]||g.phase;
+ $('day').textContent='第 '+g.day+' 天';$('role').textContent=g.you.role;
+ $('myState').textContent=g.you.alive?'你的身份：'+g.you.role+'。你仍在酒馆中。':'你已离场，正在观战。';
+ $('summary').textContent=g.phase==='night'?'夜幕降临，行动在暗处进行。':g.phase==='day'?'天色渐明，旅人开始交流。':g.phase==='vote'?'请根据发言作出判断。':g.phase==='finished'?'这一局已经结束。':'特殊技能结算。';
  $('aliveCount').textContent=g.players.filter(p=>p.alive).length+' / 8';
- g.players.forEach(p=>{const el=$('seat'+p.seat);if(!el)return;el.querySelector('.pname').textContent=p.name;el.querySelector('.pstate').textContent=p.is_you?'你':p.alive?'在场':'已离场';el.classList.toggle('dead',!p.alive);el.classList.toggle('you',!!p.is_you)});
- const lines=(g.log||[]).slice(-12).map(x=>'<div class="line">'+escapeHtml(x)+'</div>').join('');$('logBox').innerHTML=lines;$('logBox').scrollTop=$('logBox').scrollHeight;$('miniLog').textContent=(g.log||[]).slice(-2).join(' · ');
+ g.players.forEach(p=>{
+  const el=$('seat'+p.seat);if(!el)return;
+  el.querySelector('.pname').textContent=p.name;
+  el.querySelector('.pstate').textContent=p.is_you?'你':p.alive?'在场':'已出局';
+  el.classList.toggle('dead',!p.alive);el.classList.toggle('you',!!p.is_you);
+ });
+ const lines=(g.log||[]).slice(-16).map(x=>'<div class="line">'+safe(x)+'</div>').join('');
+ $('logBox').innerHTML=lines;$('logBox').scrollTop=$('logBox').scrollHeight;
+ $('miniLog').textContent=(g.log||[]).slice(-2).join(' · ');
  setAction(g);
 }
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-$('start').onclick=async()=>{try{$('notice').textContent='正在安排座次……';const g=await api('/api/games',{name:$('name').value});gameId=g.game_id;render(g)}catch(e){$('notice').textContent=e.message}}
+$('start').onclick=async()=>{try{$('notice').textContent='正在安排座次……';const g=await api('/api/games',{name:$('name').value});gameId=g.game_id;render(g)}catch(e){$('notice').textContent=e.message}};
 </script></body></html>
