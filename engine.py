@@ -82,7 +82,7 @@ class Game:
             state["wolf_advice"]=self.night_actions.get("wolf_advice")
         if viewer.role=="女巫" and viewer.alive:
             state["night_victim"]=self.night_victim
-        if self.phase=="vote" and self.vote_round>0: state["pk_players"]=self.pk_seats
+        if self.phase in ("vote","pk_speech") and self.vote_round>0: state["pk_players"]=self.pk_seats
         if self.phase=="hunter" and self.pending_hunter==viewer_seat: state["hunter_pending"]=True
         if self.phase=="finished":
             state["reveal"]=[{"seat":p.seat,"name":p.name,"role":p.role,"team":ROLE_TEAM[p.role]} for p in self.players]
