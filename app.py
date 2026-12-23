@@ -226,9 +226,15 @@ async def vote(game_id: str, req: ActionRequest):
     eliminated.alive = False
     game.record(f"投票结果：{eliminated.name} 被放逐。")
     if eliminated.role == "猎人":
-        game.pending_hunter = eliminated.seat
-        game.phase = "hunter"
-        return game.public_state(7)
+        if eliminated.seat == 7:
+            game.pending_hunter = 7
+            game.phase = "hunter"
+            return game.public_state(7)
+        targets = [p for p in game.alive() if p.seat != eliminated.seat]
+        if targets:
+            shot = random.choice(targets)
+            shot.alive = False
+            game.record(f"猎人发动技能，{shot.name} 离开了酒馆。")
     game.check_winner()
     if not game.winner:
         game.vote_round = 0
