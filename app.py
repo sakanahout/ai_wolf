@@ -129,6 +129,11 @@ async def state(gid):
         good=[p for p in g.alive() if p.role!="狼人"]
         if wolves and not any(p.is_human for p in wolves) and good:
             g.night_victim=random.choice(good).seat
+    if g.phase=="night" and me.role=="狼人" and me.alive:
+        candidates=[p for p in g.alive() if p.role!="狼人"]
+        if candidates:
+            advised=random.choice(candidates)
+            g.night_actions["wolf_advice"]={"target":advised.seat,"name":advised.name,"reason":"AI队友建议优先考虑尚未充分发言、且容易影响白天判断的目标；你可以自行更改。"}
     return g.public_state(len(g.players)-1)
 
 @app.post("/api/games/{gid}/night")
