@@ -1,199 +1,71 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#100a12"><title>暮色酒馆 · Twilight Tavern</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#160c0d"><title>暮色酒馆 · TWILIGHT TAVERN</title>
 <style>
-:root{--gold:#d9b779;--gold2:#9b7045;--wine:#5c202d;--ink:#100b12;--panel:#1d1721;--muted:#c0b1b5}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b080d;color:#f4e9dc;font-family:system-ui,"Microsoft Yahei",sans-serif}
-button,input,select,textarea{font:inherit}button{border:1px solid #b38a59;background:linear-gradient(#946b43,#63402e);color:#fff2df;border-radius:9px;padding:10px 16px;font-weight:700;box-shadow:0 3px 10px #0008}
-button:disabled{opacity:.45}.hidden{display:none!important}
-#app{height:100dvh;min-height:0;display:grid;grid-template-rows:54px minmax(0,1fr) 104px;gap:7px;padding:8px max(10px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,#38202c,#100b12 62%)}
-.top{display:flex;align-items:center;justify-content:space-between;padding:0 12px;border:1px solid #725638;border-radius:12px;background:#17111cdd;min-width:0}
-.brand{font-family:Georgia,serif;color:var(--gold);font-size:19px;letter-spacing:4px;text-shadow:0 2px 12px #c44b42}.hud{display:flex;gap:14px;align-items:center;color:#d8c8c5;font-size:12px}.hud b{color:var(--gold);font-size:14px}
-#main{position:relative;min-height:0;display:grid;grid-template-columns:minmax(150px,19%) minmax(0,1fr) minmax(150px,19%);gap:8px}
-.side{min-height:0;display:flex;flex-direction:column;gap:8px}.box{border:1px solid #73583e;border-radius:12px;background:linear-gradient(145deg,#251b29ed,#130f17ed);padding:12px;box-shadow:0 8px 25px #0008;min-height:0}.box h3{margin:0 0 8px;color:var(--gold);font-size:14px;letter-spacing:2px}
-#stage{position:relative;min-width:0;min-height:0;overflow:hidden;border:1px solid #6f5138;border-radius:14px;background:linear-gradient(180deg,#170e1a 0%,#26121c 42%,#15100f 100%);isolation:isolate}
-#stage:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 16%,#d3424c 0 6%,#8b293c 6.5% 8%,transparent 8.5%),radial-gradient(ellipse at 50% 25%,#5b2739aa,transparent 38%),linear-gradient(180deg,#1a101e 0%,#351421 42%,#17100f 72%);z-index:-3}
-#stage:after{content:"";position:absolute;inset:28% 0 0;background:radial-gradient(ellipse at 50% 57%,#7a4425 0%,#39251e 26%,#1b1414 68%,#100c10 100%);z-index:-2}
-.forest{position:absolute;inset:0;z-index:-1;opacity:.9;background:linear-gradient(130deg,transparent 0 13%,#0c0b12 13.3% 16%,transparent 16.3% 25%,#100c14 25.3% 28%,transparent 28.3% 73%,#100c14 73.3% 77%,transparent 77.3% 87%,#0c0b12 87.3% 90%,transparent 90.3%);clip-path:polygon(0 0,100% 0,100% 58%,88% 40%,78% 62%,67% 43%,54% 61%,42% 39%,31% 60%,19% 41%,8% 62%,0 47%)}
-.tavern{position:absolute;top:12%;left:50%;transform:translateX(-50%);width:22%;height:22%;min-width:92px;opacity:.85}
-.tavern:before{content:"";position:absolute;left:8%;right:8%;bottom:0;height:62%;background:linear-gradient(90deg,#271720,#4b2b25,#26151c);border:2px solid #6b4934;clip-path:polygon(0 25%,50% 0,100% 25%,100% 100%,0 100%)}
-.tavern:after{content:"";position:absolute;left:35%;bottom:10%;width:30%;height:25%;background:#e9a34e;box-shadow:0 0 18px #f49b43;border:3px solid #714a2c}
-.board{position:absolute;left:50%;top:54%;width:min(76%,620px);height:min(88%,560px);transform:translate(-50%,-50%);border-radius:50%;border:1px solid #916b48aa;background:radial-gradient(ellipse,#281a1c88 0 39%,#17101655 40% 62%,transparent 63%);box-shadow:0 0 35px #0008,inset 0 0 35px #0008}
-.ring{position:absolute;left:50%;top:56%;width:30%;height:27%;transform:translate(-50%,-50%);border:12px solid #57483c;border-radius:50%;background:radial-gradient(ellipse,#100b0a 0 49%,#34251d 52% 72%,#120e0d 74%);box-shadow:0 0 0 3px #1c1715,0 0 22px #e76d3030}
-.fire{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:13%;height:20%;background:radial-gradient(ellipse at 50% 75%,#fff5b8 0 8%,#ffc05b 19%,#ef642f 42%,#8c2632 65%,transparent 72%);filter:drop-shadow(0 0 14px #ff853c);clip-path:polygon(50% 0,65% 34%,91% 18%,78% 58%,100% 75%,50% 100%,7% 76%,25% 53%,12% 27%,39% 39%)}
-.wood{position:absolute;left:50%;top:59%;width:20%;height:5px;background:#5c3020;transform:translate(-50%,-50%) rotate(18deg);box-shadow:0 0 0 2px #211511}
-.wood.w2{transform:translate(-50%,-50%) rotate(-22deg)}
-.player{position:absolute;width:82px;min-height:76px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;text-align:center}
-.player .cloak{width:46px;height:48px;position:relative;filter:drop-shadow(0 4px 5px #000c)}
-.cloak:before{content:"";position:absolute;left:12px;top:0;width:23px;height:24px;border-radius:48% 48% 40% 40%;background:radial-gradient(ellipse at 50% 45%,#08070b 0 48%,#211a22 68%,#51404a 100%);border:1px solid #66505a}
-.cloak:after{content:"";position:absolute;left:3px;bottom:0;width:42px;height:32px;background:linear-gradient(100deg,#09080c,#302630 52%,#0a080d);clip-path:polygon(28% 0,72% 0,88% 28%,100% 100%,0 100%,12% 28%);border-bottom:1px solid #80645b}
-.player.back .cloak:before{background:#151117;border-color:#4a3a43}
-.pname{white-space:nowrap;font-size:11px;font-weight:750;color:#f1dfc5;background:#160f19d9;border:1px solid #896846;border-radius:20px;padding:3px 8px;max-width:100%}
-.pstate{font-size:9px;color:#d2b9b5;text-shadow:0 1px 4px #000}
-.player.you .pname{border-color:#f2d18d;color:#ffe3a5}.player.dead{opacity:.32;filter:grayscale(1)}
-.player.speaking .cloak{filter:drop-shadow(0 0 9px #f1c77b)}.player.speaking .pname{background:#76522f}
-#seat0{left:50%;top:6%}#seat1{left:83%;top:23%}#seat2{left:91%;top:55%}#seat3{left:77%;top:84%}#seat4{left:50%;top:94%}#seat5{left:23%;top:84%}#seat6{left:9%;top:55%}#seat7{left:17%;top:23%}
-#bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,34%);gap:8px;min-height:0}
-#actionBox{display:flex;align-items:center;gap:10px;padding:10px 12px}.actionTitle{color:var(--gold);font-weight:800;white-space:nowrap}
-#actionControls{display:flex;gap:8px;align-items:center;min-width:0;flex:1}select,input,textarea{min-width:0;color:#f3e9dc;background:#17111b;border:1px solid #765a43;border-radius:8px;padding:9px}
-#actionControls select{flex:1;max-width:210px}#speech{flex:1;min-height:40px;max-height:60px;resize:none}
-#logBox{overflow:auto;font-size:11px;line-height:1.5;color:#e1d5d0}#logBox .line{padding:2px 0;border-bottom:1px solid #ffffff0b}
-#lobby{position:absolute;z-index:10;inset:0;display:flex;align-items:center;justify-content:center;background:#09070bd9;backdrop-filter:blur(6px)}
-.lobbycard{width:min(420px,90%);padding:26px;text-align:center;border:1px solid #9b754b;border-radius:18px;background:linear-gradient(145deg,#2b1c2a,#120e17);box-shadow:0 20px 60px #000b}
-.lobbycard h1{font:34px Georgia,serif;letter-spacing:7px;color:var(--gold);margin:4px}.lobbycard p{color:#c5b2b5;font-size:13px}.lobbyrow{display:flex;gap:8px}.lobbyrow input{flex:1}
-#notice{font-size:11px;color:#d8b7a1;min-height:15px}
-@media(max-width:700px){
-#app{grid-template-rows:42px minmax(0,1fr) 94px;gap:5px;padding:5px 6px max(5px,env(safe-area-inset-bottom))}
-.top{padding:0 8px}.brand{font-size:15px;letter-spacing:2px}.hud{gap:7px;font-size:10px}.hud b{font-size:11px}
-#main{display:block}#stage{height:100%;width:100%}.board{width:96%;height:84%;top:53%}
-.player{width:60px;min-height:59px}.player .cloak{transform:scale(.78);transform-origin:bottom center;height:39px}
-.pname{font-size:9px;padding:2px 5px}.pstate{font-size:8px}
-#seat0{left:50%;top:7%}#seat1{left:82%;top:23%}#seat2{left:89%;top:53%}#seat3{left:78%;top:81%}#seat4{left:50%;top:92%}#seat5{left:22%;top:81%}#seat6{left:11%;top:53%}#seat7{left:18%;top:23%}
-.ring{width:36%;height:23%;border-width:8px;top:55%}.fire{width:16%;height:18%;top:48%}.wood{top:59%}
-#bottom{display:block}#actionBox{height:100%;gap:7px;padding:7px 8px;flex-wrap:wrap;align-content:center}
-.actionTitle{font-size:12px;width:100%}#actionControls{width:100%;gap:6px}#actionControls select{max-width:36%;padding:8px;font-size:12px}#actionControls button{font-size:12px;padding:9px 11px;white-space:nowrap}#speech{font-size:12px;min-height:36px}
-.side{display:none}
-}
-@media(min-width:701px){
-#main{grid-template-columns:190px minmax(0,1fr) 220px}
-#stage{height:100%}
-}
-
-/* V1.0 visual refresh: real Twilight Tavern forest artwork */
-#stage{background:#170d15 url("data:image/jpeg;base64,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") center/cover no-repeat!important;border:1px solid #a57a4c;box-shadow:inset 0 0 90px #09050bd9,0 8px 30px #000a}
-#stage:before{background:linear-gradient(180deg,#12091222 0%,#160b12aa 82%,#0b080dcc 100%)!important;z-index:-2}
-#stage:after{background:radial-gradient(ellipse at 50% 60%,#f18a321c,transparent 48%),linear-gradient(180deg,transparent 40%,#10090b55 100%)!important;z-index:-1}
-.forest,.tavern{display:none!important}
-#app{background:linear-gradient(135deg,#120a10,#1b1017 55%,#0b080d)!important;grid-template-rows:58px minmax(0,1fr) 118px;gap:9px;padding:10px 12px}
-.top{background:linear-gradient(90deg,#1c1018ed,#130d14e8);border:1px solid #9c7548;box-shadow:0 4px 20px #0008;padding:0 20px}
-.brand{font-family:Georgia,"Noto Serif SC",serif;font-size:25px;letter-spacing:5px;color:#f0d6a6;text-shadow:0 2px 14px #d45b43}
-.hud{gap:22px;font-size:13px}.hud span:first-child{color:#f1bd71}
-#main{grid-template-columns:minmax(170px,19%) minmax(0,1fr) minmax(190px,21%);gap:10px}
-.box{background:linear-gradient(145deg,#1d1219ee,#100b11ef);border:1px solid #9b7046;border-radius:10px;box-shadow:0 8px 26px #0009,inset 0 0 18px #7d39251a}
-.box h3{color:#e8c995;font-family:Georgia,"Noto Serif SC",serif;letter-spacing:2px}
-#stage{border-radius:12px;overflow:hidden}
-.board{width:min(74%,720px);height:min(86%,610px);top:55%;border:1px solid #bd895044;background:radial-gradient(ellipse at 50% 54%,#180d0b55 0 26%,#24121730 27% 54%,transparent 65%);box-shadow:0 0 70px #0008,inset 0 0 60px #0005}
-.ring{width:28%;height:23%;top:57%;border:10px solid #665344;background:radial-gradient(ellipse,#100a09 0 42%,#38271e 47% 69%,#15100f 72%);box-shadow:0 0 0 3px #17100d,0 0 28px #ff9b3b55}
-.fire{top:49%;width:16%;height:22%;filter:drop-shadow(0 0 22px #ff8a36);animation:firePulse 1.8s ease-in-out infinite alternate}
-@keyframes firePulse{from{transform:translate(-50%,-50%) scale(.94);filter:drop-shadow(0 0 13px #ff7830)}to{transform:translate(-50%,-50%) scale(1.06);filter:drop-shadow(0 0 25px #ffb04c)}}
-.wood{top:61%;height:7px;background:linear-gradient(#8a4b28,#32170f);box-shadow:0 0 0 2px #21110d,0 0 12px #ff8a30}
-.player{width:92px;min-height:84px;z-index:2}
-.player .cloak{width:54px;height:54px}
-.cloak:before{left:15px;width:25px;height:25px;background:radial-gradient(ellipse at 50% 38%,#b88d6b 0 22%,#21141a 55%,#08070b 78%);border-color:#9a7651}
-.cloak:after{left:4px;width:48px;height:36px;background:linear-gradient(100deg,#09080c,#51402f 52%,#0a080d);border-bottom:1px solid #a57a4c}
-.pname{font-size:12px;color:#f4dfbd;background:#160d14ed;border:1px solid #b88a48;padding:4px 10px;box-shadow:0 2px 10px #0009}
-.pstate{font-size:10px;color:#f2c78c}
-.player.you .pname{background:#64232a;border-color:#f2d18d}
-.player.speaking .pname{box-shadow:0 0 14px #f3bd69}
-#bottom{grid-template-columns:minmax(0,1fr) minmax(190px,25%);gap:9px}
-#actionBox{border-color:#b88a48;display:flex;align-items:center;gap:12px;padding:12px 16px}
-.actionTitle{color:#edc98d;font-size:14px;letter-spacing:1px}
-button{background:linear-gradient(180deg,#8b2d2b,#4b171c);border:1px solid #d0a05e;border-radius:7px;color:#f8e8cb;padding:10px 18px;box-shadow:inset 0 1px #ffffff22,0 3px 10px #0009}
-button:hover{filter:brightness(1.18);box-shadow:0 0 14px #d99a4d66}
-select,input,textarea{background:#1b1118;border:1px solid #9c7047;color:#f2e4d3}
-#lobby{background:#09060bc9;backdrop-filter:blur(5px)}
-.lobbycard{background:linear-gradient(145deg,#2b171eF2,#100b12f5);border:1px solid #c49a62;box-shadow:0 18px 65px #000c,inset 0 0 28px #8a3a3022}
-.lobbycard h1{font-family:Georgia,"Noto Serif SC",serif;color:#f2d7a4;text-shadow:0 2px 16px #d45b43}
-@media(max-width:700px){
-#app{grid-template-rows:44px minmax(0,1fr) 102px;gap:6px;padding:6px 7px max(6px,env(safe-area-inset-bottom))}
-.top{padding:0 10px}.brand{font-size:17px;letter-spacing:2px}.hud{gap:8px;font-size:10px}
-#main{display:block}#stage{height:100%;width:100%;background-position:center!important}
-.board{width:98%;height:84%;top:54%}
-.player{width:64px;min-height:62px}.player .cloak{transform:scale(.84);transform-origin:bottom center;height:43px}
-.pname{font-size:9px;padding:3px 6px}.pstate{font-size:8px}
-.ring{width:34%;height:21%;top:56%;border-width:7px}.fire{width:17%;height:18%;top:49%}
-#bottom{display:block}#actionBox{height:100%;padding:7px 9px;gap:6px}
-.actionTitle{font-size:12px;width:100%}#actionControls{width:100%;gap:6px}
-#actionControls select{max-width:36%;padding:8px;font-size:12px}#actionControls button{font-size:12px;padding:9px 11px}
-#speech{font-size:12px;min-height:36px}.side{display:none}
-}
-
-</style></head>
-<body>
-<div id="app">
-<header class="top"><div class="brand">暮色酒馆</div><div class="hud"><span id="phase">等待入夜</span><span id="day">第 — 天</span><span>身份 <b id="role">—</b></span></div></header>
-<main id="main">
-<aside class="side"><section class="box"><h3>今夜规则</h3><div id="summary" style="font-size:12px;line-height:1.7;color:#d5c5c1">八位旅人围坐篝火，身份尚未揭晓。</div></section><section class="box"><h3>你的状态</h3><div id="myState" style="font-size:12px;line-height:1.8;color:#d5c5c1">等待入座</div></section></aside>
-<section id="stage" aria-label="八人圆桌游戏场景"><div class="forest"></div><div class="tavern"></div><div class="board"></div><div class="ring"></div><div class="wood"></div><div class="wood w2"></div><div class="fire"></div>
-<div class="player you" id="seat0"><div class="cloak"></div><div class="pname">玩家</div><div class="pstate">你</div></div><div class="player " id="seat1"><div class="cloak"></div><div class="pname">AI-1</div><div class="pstate">身份未揭晓</div></div><div class="player " id="seat2"><div class="cloak"></div><div class="pname">AI-2</div><div class="pstate">身份未揭晓</div></div><div class="player " id="seat3"><div class="cloak"></div><div class="pname">AI-3</div><div class="pstate">身份未揭晓</div></div><div class="player " id="seat4"><div class="cloak"></div><div class="pname">AI-4</div><div class="pstate">身份未揭晓</div></div><div class="player " id="seat5"><div class="cloak"></div><div class="pname">AI-5</div><div class="pstate">身份未揭晓</div></div><div class="player " id="seat6"><div class="cloak"></div><div class="pname">AI-6</div><div class="pstate">身份未揭晓</div></div><div class="player " id="seat7"><div class="cloak"></div><div class="pname">AI-7</div><div class="pstate">身份未揭晓</div></div>
-<div id="lobby"><div class="lobbycard"><h1>暮色酒馆</h1><p>THE LAST LIGHT BEFORE DAWN</p><p>八人局 · 一位旅人 · 七位 AI</p><div class="lobbyrow"><input id="name" maxlength="16" value="旅人" placeholder="你的名字"><button id="start">进入酒馆</button></div><p id="notice"></p></div></div>
-</section>
-<aside class="side"><section class="box" style="flex:1;display:flex;flex-direction:column"><h3>酒馆纪事</h3><div id="logBox" style="overflow:auto;min-height:0"></div></section><section class="box"><h3>场上人数</h3><div id="aliveCount" style="color:var(--gold);font-size:22px;font-weight:800">8 / 8</div></section></aside>
-</main>
-<footer id="bottom"><section class="box" id="actionBox"><div class="actionTitle" id="actionTitle">行动区 · 等待开始</div><div id="actionControls"><span style="color:#c4b4b4;font-size:12px">进入酒馆后开始游戏</span></div></section><section class="box side" style="display:flex;flex-direction:column;justify-content:center"><h3>酒馆纪事</h3><div id="miniLog" style="font-size:10px;color:#d8c8c4;max-height:54px;overflow:hidden">今夜，静候旅人入座。</div></section></footer>
-</div>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700&display=swap');
+:root{--bg:#160c0d;--panel:#381115;--red:#651a20;--gold:#b88a48;--fire:#f97a42;--text:#e6d9ce;--bright:#e8c995;--muted:#a9958c;--dead:#6b5f5a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#492026 0,#160c0d 58%);color:var(--text);font-family:'Noto Sans SC',sans-serif;min-height:100vh}
+button,input,textarea{font:inherit}button{border:1px solid var(--gold);background:linear-gradient(135deg,#87412b,#4a1b20);color:#fff0d8;padding:10px 15px;border-radius:8px;cursor:pointer;font-weight:700}button:hover{filter:brightness(1.18)}button:disabled{opacity:.4;cursor:not-allowed}
+header{height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid #8e653b66;background:#160c0ddd;position:sticky;top:0;z-index:5}
+.brand{font:700 21px Cinzel,serif;letter-spacing:4px;color:var(--bright)}.brand small{display:block;font:10px 'Noto Sans SC';letter-spacing:3px;color:var(--muted);margin-top:2px}
+#hud{font-size:13px;color:var(--bright)}main{max-width:1600px;margin:auto;padding:14px;display:grid;grid-template-columns:232px minmax(380px,1fr) minmax(320px,400px);gap:12px;min-height:calc(100vh - 62px)}
+.panel{background:linear-gradient(145deg,#42171bdc,#211012ed);border:1px solid #b88a4866;border-radius:12px;padding:14px;box-shadow:0 10px 32px #0006;min-width:0}.panel h3{font:700 14px 'Noto Serif SC';color:var(--bright);letter-spacing:2px;margin:0 0 12px}
+.left,.right{display:flex;flex-direction:column;gap:12px}.rolebox{font:700 22px 'Noto Serif SC';color:var(--bright);padding:12px 0}.muted{color:var(--muted);font-size:12px;line-height:1.7}.stat{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ffffff12;font-size:13px}
+#scene{position:relative;min-height:670px;overflow:hidden;border:1px solid #b88a4877;border-radius:14px;background:radial-gradient(circle at 50% 38%,#7a3030 0,#35151b 27%,#1a1013 67%,#100b0d 100%);box-shadow:inset 0 0 100px #000b}
+#scene:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 10%,#9d394b 0 5%,#57202c 5.4% 7%,transparent 7.4%),linear-gradient(90deg,transparent 0 8%,#08090caa 9% 12%,transparent 13% 85%,#08090caa 88% 91%,transparent 92%);opacity:.9}
+.moon{position:absolute;top:8%;left:50%;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f0a17b,#8e303c 70%);box-shadow:0 0 50px #b7444d88}
+.tavern{position:absolute;top:20%;left:50%;transform:translateX(-50%);width:170px;height:100px;background:linear-gradient(#542b2b,#211316);clip-path:polygon(0 36%,50% 0,100% 36%,92% 100%,8% 100%);border-top:3px solid #9b714a;opacity:.8}
+.board{position:absolute;left:50%;top:57%;transform:translate(-50%,-50%);width:min(78%,640px);height:520px;border:1px solid #b88a4844;border-radius:50%;background:radial-gradient(ellipse,#4b252244 0 32%,transparent 68%)}
+.fire{position:absolute;left:50%;top:57%;transform:translate(-50%,-50%);width:90px;height:120px;background:radial-gradient(ellipse at 50% 75%,#fff2ae 0 8%,#ffb34c 23%,#f45f32 47%,#8c2830 68%,transparent 72%);filter:drop-shadow(0 0 22px #f97a42);clip-path:polygon(50% 0,66% 34%,88% 20%,78% 58%,100% 78%,50% 100%,0 78%,22% 56%,12% 28%,39% 42%)}
+.seat{position:absolute;transform:translate(-50%,-50%);width:100px;text-align:center;z-index:2;cursor:pointer}.avatar{width:54px;height:58px;margin:auto;border:1px solid var(--gold);border-radius:45% 45% 28% 28%;background:linear-gradient(145deg,#775044,#21131a);box-shadow:0 4px 12px #000b;position:relative}.avatar:before{content:"";position:absolute;width:22px;height:24px;left:15px;top:5px;border-radius:50%;background:linear-gradient(#d0a17b,#563a35)}.avatar:after{content:"";position:absolute;left:6px;right:6px;bottom:0;height:29px;background:linear-gradient(90deg,#21151c,#60403b,#21151c);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
+.seat.you .avatar{border:2px solid var(--bright);box-shadow:0 0 18px #e8c99588}.seat.dead{opacity:.45;filter:grayscale(1)}.seat.dead .avatar{background:#383332}.seat .name{font-size:12px;color:var(--bright);margin-top:4px;text-shadow:0 2px 5px #000}.seat .status{font-size:10px;color:var(--muted)}.seat.selected .avatar{outline:3px solid var(--fire);outline-offset:3px}
+#controls{display:flex;flex-direction:column;gap:10px}.controlrow{display:flex;gap:8px;flex-wrap:wrap}textarea{width:100%;min-height:82px;resize:vertical;background:#1b1012;color:var(--text);border:1px solid #8b6044;border-radius:8px;padding:10px}select{background:#1b1012;color:var(--text);border:1px solid #8b6044;border-radius:8px;padding:9px;min-width:120px}
+#log{height:210px;overflow:auto;font-size:12px;line-height:1.7;color:#d3c0b3;white-space:pre-wrap}#speech{max-height:230px;overflow:auto;font-size:12px;line-height:1.7}.speech{padding:8px 0;border-bottom:1px solid #ffffff12}.speech b{color:var(--bright)}
+#notice{padding:10px;border:1px solid #b88a4866;border-radius:8px;color:var(--bright);font-size:13px;line-height:1.7}
+#start{max-width:480px;margin:12vh auto;padding:28px;text-align:center}#start h1{font:700 30px Cinzel,serif;color:var(--bright);letter-spacing:5px}#start input{background:#1b1012;color:var(--text);border:1px solid var(--gold);padding:12px;border-radius:8px;width:100%;margin:14px 0}
+#game{display:none}.tag{font-size:11px;color:var(--bright);border:1px solid #b88a4855;border-radius:99px;padding:3px 8px;display:inline-block}
+@media(max-width:1050px){main{grid-template-columns:190px minmax(320px,1fr)}.right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}#scene{min-height:610px}}
+@media(max-width:700px){header{padding:0 12px}.brand{font-size:17px}main{display:flex;flex-direction:column;padding:8px}.left{display:grid;grid-template-columns:1fr 1fr}.left .panel:last-child{grid-column:1/-1}#scene{min-height:560px}.board{height:430px;width:94%}.seat{width:75px}.avatar{width:44px;height:49px}.avatar:before{left:11px}.right{display:flex}.panel{padding:11px}}
+</style></head><body>
+<header><div class="brand">暮色酒馆 <small>TWILIGHT TAVERN · CLASSIC 8</small></div><div id="hud">尚未开始</div></header>
+<section id="start" class="panel"><h1>TWILIGHT TAVERN</h1><p class="muted">血月升起，八位旅人围坐篝火。<br>辨认真相，活到最后。</p><input id="playerName" maxlength="16" value="旅人" placeholder="你的名字"><button onclick="startGame()">进入酒馆</button><p class="muted">本局使用本地 AI 模拟对局，无需 API Key。</p></section>
+<div id="game"><main>
+<aside class="left">
+<section class="panel"><h3>你的身份</h3><div id="myRole" class="rolebox">—</div><div id="roleHint" class="muted">等待开局</div><div id="private" class="muted"></div></section>
+<section class="panel"><h3>酒馆记录</h3><div class="stat"><span>当前天数</span><b id="day">1</b></div><div class="stat"><span>存活人数</span><b id="alive">8</b></div><div class="stat"><span>阶段</span><b id="phase">夜晚</b></div><div class="stat"><span>本轮 PK</span><b id="pk">—</b></div></section>
+<section class="panel"><h3>对局日志</h3><div id="log"></div></section>
+</aside>
+<section id="scene"><div class="moon"></div><div class="tavern"></div><div class="board"></div><div class="fire"></div><div id="seats"></div></section>
+<aside class="right">
+<section class="panel"><h3 id="actionTitle">行动面板</h3><div id="notice">等待游戏状态…</div><div id="controls"></div></section>
+<section class="panel"><h3>发言记录</h3><div id="speech"></div></section>
+</aside>
+</main></div>
 <script>
-let gameId=null,last=null;
+let game=null,selected=null;
 const $=id=>document.getElementById(id);
-async function api(path,body){
- const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
- const d=await r.json();if(!r.ok)throw Error(d.detail||'请求失败');return d;
-}
-function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function playerOptions(g,exclude=[]){
- return g.players.filter(p=>p.alive&&!exclude.includes(p.seat)).map(p=>'<option value="'+p.seat+'">'+safe(p.name)+'（'+(p.seat+1)+'号）</option>').join('');
-}
-function buttonAction(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b}
-function selectControl(id,opts){const s=document.createElement('select');s.id=id;s.innerHTML=opts;return s}
-function setAction(g){
- const c=$('actionControls');c.innerHTML='';
- const title=$('actionTitle');
- if(g.phase==='finished'){
-  title.textContent='本局结束';c.innerHTML='<strong style="color:#e8c995">胜利阵营：'+safe(g.winner)+'</strong><div style="width:100%;margin-top:8px">'+(g.reveal||[]).map(p=>(p.seat+1)+'号 '+safe(p.name)+'：'+safe(p.role)).join('　·　')+'</div>';
-  c.appendChild(buttonAction('再来一局',async()=>{try{const n=await api('/api/games',{name:$('name').value||'旅人'});gameId=n.game_id;render(n)}catch(e){alert(e.message)}}));return;
- }
- if(g.phase==='hunter'){
-  title.textContent='猎人技能';c.appendChild(selectControl('hunterTarget','<option value="">不发动技能</option>'+playerOptions(g)));c.appendChild(buttonAction('确认',async()=>{try{const v=$('hunterTarget').value;render(await api('/api/games/'+gameId+'/hunter',{seat:7,target:v===''?null:Number(v)}))}catch(e){alert(e.message)}}));return;
- }
- if(!g.you.alive){title.textContent='观战中';c.textContent='你已离场，等待本局结束。';return}
- if(g.phase==='night'){
-  title.textContent='夜间行动';
-  const exclude=(g.wolf_teammates||[]).map(p=>p.seat);exclude.push(7);
-  if(g.you.role==='狼人'){
-   c.appendChild(selectControl('nightTarget',playerOptions(g,exclude)));
-   const hint=document.createElement('span');hint.textContent='队友：'+((g.wolf_teammates||[]).map(p=>p.name).join('、')||'无');c.appendChild(hint);
-  }else if(g.you.role==='预言家'){
-   c.appendChild(selectControl('nightTarget',playerOptions(g,[7])));
-  }else if(g.you.role==='女巫'){
-   const victim=document.createElement('span');victim.textContent=g.night_victim===null?'今晚没有袭击目标':'昨夜遭袭：'+(g.players.find(p=>p.seat===g.night_victim)?.name||'未知玩家');c.appendChild(victim);
-   const save=document.createElement('label');save.style.cssText='font-size:12px;white-space:nowrap';save.innerHTML='<input type="checkbox" id="antidote" '+(!g.can_use_antidote?'disabled':'')+'> 使用解药';c.appendChild(save);
-   const poison=selectControl('poisonTarget','<option value="">不使用毒药</option>'+playerOptions(g,[7]));poison.disabled=!g.can_use_poison;c.appendChild(poison);
-  }else{
-   const hint=document.createElement('span');hint.textContent='你今晚没有需要执行的技能。';c.appendChild(hint);
-  }
-  c.appendChild(buttonAction('确认行动',async()=>{try{render(await api('/api/games/'+gameId+'/night',{seat:7,target:$('nightTarget')?Number($('nightTarget').value):null,antidote:!!$('antidote')?.checked,poison_target:$('poisonTarget')&&$('poisonTarget').value!==''?Number($('poisonTarget').value):null}))}catch(e){alert(e.message)}}));
- }else if(g.phase==='day'){
-  title.textContent='白天发言';
-  c.innerHTML='<textarea id="speech" maxlength="60" placeholder="说出你的判断（最多60字）"></textarea>';
-  const count=document.createElement('span');count.id='charCount';count.textContent='0/60';c.appendChild(count);
-  $('speech').addEventListener('input',()=>count.textContent=$('speech').value.length+'/60');
-  c.appendChild(buttonAction('发表观点',async()=>{try{const t=$('speech').value.trim();if(!t)return alert('请先输入发言');render(await api('/api/games/'+gameId+'/speak',{seat:7,text:t}))}catch(e){alert(e.message)}}));
- }else if(g.phase==='vote'){
-  title.textContent=g.vote_round?'PK重新投票':'投票放逐';
-  const opts='<option value="">弃票</option>'+playerOptions(g,[7]).split('</option>').filter(Boolean).map(x=>x+'</option>').join('');
-  c.appendChild(selectControl('voteTarget',opts));
-  c.appendChild(buttonAction('确认投票',async()=>{try{const v=$('voteTarget').value;render(await api('/api/games/'+gameId+'/vote',{seat:7,target:v===''?null:Number(v)}))}catch(e){alert(e.message)}}));
- }
-}
-function render(g){
- last=g;$('lobby').classList.add('hidden');
- $('phase').textContent=({night:'夜晚 · 行动阶段',day:'白天 · 讨论时间',vote:'投票 · 放逐阶段',hunter:'猎人技能',finished:'游戏结束'})[g.phase]||g.phase;
- $('day').textContent='第 '+g.day+' 天';$('role').textContent=g.you.role;
- $('myState').textContent=g.you.alive?'你的身份：'+g.you.role+'。你仍在酒馆中。':'你已离场，正在观战。';
- $('summary').textContent=g.phase==='night'?'夜幕降临，行动在暗处进行。':g.phase==='day'?'天色渐明，旅人开始交流。':g.phase==='vote'?'请根据发言作出判断。':g.phase==='finished'?'这一局已经结束。':'特殊技能结算。';
- $('aliveCount').textContent=g.players.filter(p=>p.alive).length+' / 8';
- g.players.forEach(p=>{
-  const el=$('seat'+p.seat);if(!el)return;
-  el.querySelector('.pname').textContent=p.name;
-  el.querySelector('.pstate').textContent=p.is_you?'你':p.alive?'在场':'已出局';
-  el.classList.toggle('dead',!p.alive);el.classList.toggle('you',!!p.is_you);
- });
- const lines=(g.log||[]).slice(-16).map(x=>'<div class="line">'+safe(x)+'</div>').join('');
- $('logBox').innerHTML=lines;$('logBox').scrollTop=$('logBox').scrollHeight;
- $('miniLog').textContent=(g.log||[]).slice(-2).join(' · ');
- setAction(g);
-}
-$('start').onclick=async()=>{try{$('notice').textContent='正在安排座次……';const g=await api('/api/games',{name:$('name').value});gameId=g.game_id;render(g)}catch(e){$('notice').textContent=e.message}};
+const phaseNames={night:"夜晚",day:"白天讨论",vote:"投票",hunter:"猎人技能",finished:"结算"};
+async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.detail||"请求失败");return d}
+async function startGame(){try{game=await api("/api/games",{name:$("playerName").value||"旅人"});$("start").style.display="none";$("game").style.display="block";render()}catch(e){alert(e.message)}}
+async function act(path,data){try{game=await api("/api/games/"+game.game_id+"/"+path,data);selected=null;render()}catch(e){alert(e.message)}}
+function roleHint(role){return ({狼人:"夜晚与狼队友共同选择目标。",预言家:"每晚查验一名玩家，结果只有你可见。",女巫:"拥有一瓶解药和一瓶毒药。",猎人:"被投票放逐时，可选择开枪带走一人。",平民:"通过发言与投票找出狼人。"})[role]||""}
+function render(){if(!game)return;const me=game.you;$("hud").textContent="第 "+game.day+" 天 · "+phaseNames[game.phase];$("myRole").textContent=me.role;$("roleHint").textContent=roleHint(me.role);$("day").textContent=game.day;$("alive").textContent=game.alive_count;$("phase").textContent=phaseNames[game.phase];$("pk").textContent=game.vote_round?("第"+game.vote_round+"轮"):"—";
+let priv=[];if(game.wolf_teammates?.length)priv.push("狼队友："+game.wolf_teammates.map(x=>x.name).join("、"));if(game.night_victim!==undefined&&game.night_victim!==null)priv.push("昨夜袭击目标："+game.players[game.night_victim]?.name);if(game.seer_results?.length)priv.push("查验记录："+game.seer_results.map(x=>game.players[x.seat].name+"："+x.result).join("；"));if(game.can_use_antidote)priv.push("解药可用");if(game.can_use_poison)priv.push("毒药可用");$("private").textContent=priv.join("\n");
+$("log").textContent=game.log.join("\n");$("log").scrollTop=$("log").scrollHeight;$("speech").innerHTML=(game.speeches||[]).map(s=>'<div class="speech"><b>'+esc(s.name)+(s.is_human?" · 玩家":" · 本地AI")+'</b><br>'+esc(s.text)+'</div>').join("");
+drawSeats();drawControls();if(game.phase==="finished"){$("notice").textContent=game.winner+"获胜。所有身份已公开。";}}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function drawSeats(){const box=$("seats");box.innerHTML="";const n=game.players.length;game.players.forEach((p,i)=>{const a=2*Math.PI*i/n-Math.PI/2;const el=document.createElement("div");el.className="seat"+(!p.alive?" dead":"")+(p.is_you?" you":"")+(selected===p.seat?" selected":"");el.style.left=(50+39*Math.cos(a))+"%";el.style.top=(54+42*Math.sin(a))+"%";el.innerHTML='<div class="avatar"></div><div class="name">'+esc(p.name)+(p.is_you?" · 你":"")+'</div><div class="status">'+(p.alive?"在场":"已出局")+'</div>';el.onclick=()=>{selected=p.seat;drawSeats();};box.appendChild(el)})}
+function targetSelect(filter){return '<select id="target"><option value="">选择玩家</option>'+game.players.filter(p=>p.alive&&filter(p)).map(p=>'<option value="'+p.seat+'">'+esc(p.name)+'</option>').join("")+'</select>'}
+function drawControls(){const c=$("controls");c.innerHTML="";const aliveOthers=p=>p.alive&&!p.is_you;let note="",html="";
+if(game.phase==="night"){note="夜幕降临。选择你的行动，提交后本夜结算。";
+ if(game.you.role==="狼人")html=targetSelect(p=>p.alive&&p.seat!==game.you.seat&&!game.wolf_teammates?.some(w=>w.seat===p.seat))+'<button onclick="submitTarget(\'night\')">确认袭击目标</button>';
+ else if(game.you.role==="预言家")html=targetSelect(p=>p.seat!==game.you.seat)+'<button onclick="submitTarget(\'night\')">查验</button>';
+ else if(game.you.role==="女巫"){html='<div class="muted">昨夜袭击目标：'+(game.night_victim===null||game.night_victim===undefined?"尚未揭示":esc(game.players[game.night_victim].name))+'</div><div class="controlrow">'+(game.can_use_antidote?'<button onclick="act(\'night\',{antidote:true})">使用解药</button>':'')+(game.can_use_poison?targetSelect(aliveOthers)+'<button onclick="submitTarget(\'poison\')">使用毒药</button>':'')+'<button onclick="act(\'night\',{})">不使用药剂</button></div>'}
+ else html='<button onclick="act(\'night\',{})">等待夜晚结束</button>';
+}else if(game.phase==="day"){note="白天讨论。AI 将依次发言，你可以发言（最多60字）或跳过。";html='<textarea id="speechInput" maxlength="60" placeholder="说出你的判断……最多60字"></textarea><div class="controlrow"><button onclick="act(\'speak\',{text:$(\'speechInput\').value})">提交发言</button><button onclick="act(\'speak\',{skip:true})">跳过发言</button></div>'}
+else if(game.phase==="vote"){note=game.vote_round?"平票 PK：仅可在候选人中重新投票。":"选择一名玩家放逐，也可以弃票。";html=targetSelect(p=>game.vote_round?game.pk_players.includes(p.seat):aliveOthers(p))+'<div class="controlrow"><button onclick="submitVote()">确认投票</button><button onclick="act(\'vote\',{target:null})">弃票</button></div>'}
+else if(game.phase==="hunter"){note="你是猎人。你可以选择一名在场玩家发动技能，或放弃。";html=targetSelect(aliveOthers)+'<div class="controlrow"><button onclick="submitTarget(\'hunter\')">开枪</button><button onclick="act(\'hunter\',{target:null})">放弃技能</button></div>'}
+else if(game.phase==="finished"){note="本局结束。结算身份如下：";html='<div>'+game.reveal.map(p=>p.seat+1+'号 '+esc(p.name)+'：'+p.role).join("<br>")+'</div><button onclick="location.reload()">返回酒馆</button>'}
+$("notice").textContent=note;c.innerHTML=html;$("actionTitle").textContent=phaseNames[game.phase]||"行动面板"}
+function submitTarget(kind){const t=$("target")?.value;if(t===""){alert("请先选择玩家");return}act(kind,{target:Number(t),poison_target:Number(t)})}
+function submitVote(){const t=$("target")?.value;act("vote",{target:t===""?null:Number(t)})}
 </script></body></html>
