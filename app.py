@@ -146,6 +146,11 @@ async def night(gid,req:ActionRequest):
     g=game_or_404(gid); me=human(g)
     if g.phase!="night": raise HTTPException(400,"当前不是夜晚。")
     if not me.alive: raise HTTPException(400,"你已出局，不能行动。")
+    if me.role=="女巫" and g.night_victim is None:
+        wolves=[p for p in g.alive() if p.role=="狼人"]
+        good=[p for p in g.alive() if p.role!="狼人"]
+        if wolves and not any(p.is_human for p in wolves) and good:
+            g.night_victim=random.choice(good).seat
     action={}
     if me.role=="狼人":
         excluded={p.seat for p in g.players if p.role=="狼人"}
