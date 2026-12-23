@@ -85,6 +85,7 @@ class Game:
         if viewer.role=="狼人" and viewer.alive:
             state["wolf_teammates"]=[{"seat":p.seat,"name":p.name} for p in self.players if p.role=="狼人" and p.seat!=viewer_seat and p.alive]
             state["wolf_advice"]=self.night_actions.get("wolf_advice")
+            state["wolf_discussion"]=self.night_actions.get("wolf_discussion")
         if viewer.role=="女巫" and viewer.alive:
             state["night_victim"]=self.night_victim
         if self.phase in ("vote","pk_speech") and self.vote_round>0: state["pk_players"]=self.pk_seats
