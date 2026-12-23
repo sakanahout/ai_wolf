@@ -17,7 +17,7 @@ header{height:62px;display:flex;align-items:center;justify-content:space-between
 .board{position:absolute;left:50%;top:57%;transform:translate(-50%,-50%);width:min(78%,640px);height:520px;border:1px solid #b88a4844;border-radius:50%;background:radial-gradient(ellipse,#4b252244 0 32%,transparent 68%)}
 .fire{position:absolute;left:50%;top:57%;transform:translate(-50%,-50%);width:90px;height:120px;background:radial-gradient(ellipse at 50% 75%,#fff2ae 0 8%,#ffb34c 23%,#f45f32 47%,#8c2830 68%,transparent 72%);filter:drop-shadow(0 0 22px #f97a42);clip-path:polygon(50% 0,66% 34%,88% 20%,78% 58%,100% 78%,50% 100%,0 78%,22% 56%,12% 28%,39% 42%)}
 .seat{position:absolute;transform:translate(-50%,-50%);width:100px;text-align:center;z-index:2;cursor:pointer}.avatar{width:54px;height:58px;margin:auto;border:1px solid var(--gold);border-radius:45% 45% 28% 28%;background:linear-gradient(145deg,#775044,#21131a);box-shadow:0 4px 12px #000b;position:relative}.avatar:before{content:"";position:absolute;width:22px;height:24px;left:15px;top:5px;border-radius:50%;background:linear-gradient(#d0a17b,#563a35)}.avatar:after{content:"";position:absolute;left:6px;right:6px;bottom:0;height:29px;background:linear-gradient(90deg,#21151c,#60403b,#21151c);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
-.seat.you .avatar{border:2px solid var(--bright);box-shadow:0 0 18px #e8c99588}.seat.dead{opacity:.45;filter:grayscale(1)}.seat.dead .avatar{background:#383332}.seat .name{font-size:12px;color:var(--bright);margin-top:4px;text-shadow:0 2px 5px #000}.seat .status{font-size:10px;color:var(--muted)}.seat.selected .avatar{outline:3px solid var(--fire);outline-offset:3px}
+.seat.you .avatar{border:2px solid var(--bright);box-shadow:0 0 18px #e8c99588}.seat.dead{opacity:.45;filter:grayscale(1)}.seat.dead .avatar{background:#383332}.seat .name{font-size:12px;color:var(--bright);margin-top:4px;text-shadow:0 2px 5px #000}.seat .status{font-size:10px;color:var(--muted)}.seat.selected .avatar{outline:3px solid var(--fire);outline-offset:3px}.role-tag{font-size:10px;margin-top:3px;padding:2px 6px;border-radius:9px;display:inline-block}.role-tag.wolf{background:#6d1822;color:#ffd5d5}.role-tag.god{background:#80602b;color:#ffe8ad}.role-tag.villager{background:#51494a;color:#ddd}.death-banner{padding:10px;margin-top:12px;background:#6d1822;color:#fff;border:1px solid #d45a65;border-radius:8px;font-weight:700}.dawn-announcement{padding:18px;text-align:center;font-size:20px;color:var(--bright);animation:dawnIn .8s ease both}.recap-panel h4{color:var(--bright);margin:16px 0 8px}.recap-item{padding:10px 0;border-bottom:1px solid #ffffff20;line-height:1.8;font-size:12px}.reveal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:12px}.seat.dead{opacity:1;filter:grayscale(1)}@keyframes dawnIn{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}
 #controls{display:flex;flex-direction:column;gap:10px}.controlrow{display:flex;gap:8px;flex-wrap:wrap}textarea{width:100%;min-height:82px;resize:vertical;background:#1b1012;color:var(--text);border:1px solid #8b6044;border-radius:8px;padding:10px}select{background:#1b1012;color:var(--text);border:1px solid #8b6044;border-radius:8px;padding:9px;min-width:120px}
 #log{height:210px;overflow:auto;font-size:12px;line-height:1.7;color:#d3c0b3;white-space:pre-wrap}#speech{max-height:230px;overflow:auto;font-size:12px;line-height:1.7}.speech{padding:8px 0;border-bottom:1px solid #ffffff12}.speech b{color:var(--bright)}
 #notice{padding:10px;border:1px solid #b88a4866;border-radius:8px;color:var(--bright);font-size:13px;line-height:1.7}
@@ -43,9 +43,9 @@ header{height:62px;display:flex;align-items:center;justify-content:space-between
 <script>
 let game=null,selected=null,aiMode="本地模拟AI";
 const $=id=>document.getElementById(id);
-const phaseNames={night:"夜晚",day:"白天讨论",pk_speech:"PK发言",vote:"投票",hunter:"猎人技能",finished:"结算"};
+const phaseNames={night:"夜晚",dawn:"天亮播报",day:"白天讨论",pk_speech:"PK发言",vote:"投票",hunter:"猎人技能",finished:"结算"};
 async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.detail||"请求失败");return d}
-async function startGame(){try{game=await api("/api/games",{});aiMode="本地AI";$("start").style.display="none";$("game").style.display="block";render()}catch(e){alert(e.message)}}
+async function startGame(){try{game=await api("/api/games",{});selected=null;aiMode="本地AI";$("start").style.display="none";$("game").style.display="block";render()}catch(e){alert(e.message)}}
 async function act(path,data){try{game=await api("/api/games/"+game.game_id+"/"+path,data);selected=null;render()}catch(e){alert(e.message)}}
 function roleHint(role){return ({狼人:"夜晚与狼队友共同选择目标。",预言家:"每晚查验一名玩家，结果只有你可见。",女巫:"拥有一瓶解药和一瓶毒药。",猎人:"被投票放逐时，可选择开枪带走一人。",平民:"通过发言与投票找出狼人。"})[role]||""}
 function render(){if(!game)return;const me=game.you;$("hud").textContent="单机模式 / 标准局 / 8人 / "+me.role+(me.role==="狼人"&&game.wolf_teammates?.length?" / 狼队友："+game.wolf_teammates.map(x=>x.name).join("、"):"");$("myRole").textContent=me.role;$("roleHint").textContent=roleHint(me.role);$("day").textContent=game.day;$("alive").textContent=game.alive_count;$("phase").textContent=phaseNames[game.phase];$("pk").textContent=game.vote_round?("第"+game.vote_round+"轮"):"—";
@@ -54,19 +54,57 @@ $("log").textContent=game.log.join("\n");$("log").scrollTop=$("log").scrollHeigh
 drawSeats();drawControls();if(game.phase==="finished"){$("notice").textContent=game.winner+"获胜。所有身份已公开。";}}
 function sayText(text){if(!("speechSynthesis" in window)){alert("当前浏览器不支持语音朗读");return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="zh-CN";u.rate=0.96;speechSynthesis.speak(u)}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function drawSeats(){const box=$("seats");box.innerHTML="";const n=game.players.length;game.players.forEach((p,i)=>{const a=2*Math.PI*i/n-Math.PI/2;const el=document.createElement("div");el.className="seat"+(!p.alive?" dead":"")+(p.is_you?" you":"")+(selected===p.seat?" selected":"");el.style.left=(50+39*Math.cos(a))+"%";el.style.top=(54+42*Math.sin(a))+"%";el.innerHTML='<div class="avatar"></div><div class="name">'+esc(p.name)+(p.is_you?" · 你":"")+'</div><div class="status">'+(p.alive?"在场":"已出局")+'</div>';el.onclick=()=>{selected=p.seat;drawSeats();};box.appendChild(el)})}
+function drawSeats(){
+ const box=$("seats");box.innerHTML="";
+ const revealed=game.phase==="finished";
+ const roleBySeat=new Map((game.reveal||[]).map(p=>[p.seat,p]));
+ game.players.forEach((p,i)=>{
+  const a=2*Math.PI*i/game.players.length-Math.PI/2;
+  const el=document.createElement("div");
+  el.className="seat"+(!p.alive?" dead":"")+(p.is_you?" you":"")+(selected===p.seat?" selected":"");
+  el.style.left=(50+39*Math.cos(a))+"%";el.style.top=(54+42*Math.sin(a))+"%";
+  const rp=roleBySeat.get(p.seat);
+  const team=rp?.team||"";
+  const teamClass=rp?.role==="狼人"?"wolf":(["预言家","女巫","猎人"].includes(rp?.role)?"god":"villager");
+  el.innerHTML='<div class="avatar"></div><div class="name">'+esc(p.name)+(p.is_you?" · 你":"")+(revealed&&rp?' · '+esc(rp.role):'')+'</div><div class="status">'+(p.alive?"存活":"死亡")+'</div>'+(revealed&&rp?'<div class="role-tag '+teamClass+'">'+esc(rp.role)+'</div>':'');
+  el.onclick=()=>{if(game.phase==="finished")return;selected=p.seat;drawSeats();};
+  box.appendChild(el);
+ });
+}
 function targetSelect(filter){return '<select id="target"><option value="">选择玩家</option>'+game.players.filter(p=>p.alive&&filter(p)).map(p=>'<option value="'+p.seat+'">'+esc(p.name)+'</option>').join("")+'</select>'}
-function drawControls(){const c=$("controls");c.innerHTML="";const aliveOthers=p=>p.alive&&!p.is_you;let note="",html="";if(!game.you.alive&&game.phase!=="finished"&&game.phase!=="hunter"){ $("notice").textContent="你已离开酒馆，可以继续旁观剩余AI对局。"; c.innerHTML='<button onclick="act(\'advance\',{})">推进下一阶段</button>'; $("actionTitle").textContent="旁观模式"; return;}
-if(game.phase==="night"){note=(game.judge_line||"夜幕降临。天黑请闭眼。")+" 选择你的行动，提交后本夜结算。";
- if(game.you.role==="狼人"){if(game.wolf_advice)note+=" AI队友建议："+game.wolf_advice.name+"。"+game.wolf_advice.reason;html=targetSelect(p=>p.alive&&p.seat!==game.you.seat&&!game.wolf_teammates?.some(w=>w.seat===p.seat))+'<button onclick="submitTarget(\'night\')">确认袭击目标</button>';}
- else if(game.you.role==="预言家")html=targetSelect(p=>p.seat!==game.you.seat)+'<button onclick="submitTarget(\'night\')">查验</button>';
- else if(game.you.role==="女巫"){html='<div class="muted">昨夜袭击目标：'+(game.night_victim===null||game.night_victim===undefined?"尚未揭示":esc(game.players[game.night_victim].name))+'</div><div class="controlrow">'+(game.can_use_antidote?'<button onclick="act(\'night\',{antidote:true})">使用解药</button>':'')+(game.can_use_poison?targetSelect(aliveOthers)+'<button onclick="submitPoison()">使用毒药</button>':'')+'<button onclick="act(\'night\',{})">不使用药剂</button></div>'}
- else html='<button onclick="act(\'night\',{})">等待夜晚结束</button>';
-}else if(game.phase==="day"){note="白天讨论。AI 将依次发言，你可以发言（最多60字）或跳过。";html='<textarea id="speechInput" maxlength="60" placeholder="说出你的判断……最多60字"></textarea><div class="controlrow"><button onclick="act(\'speak\',{text:$(\'speechInput\').value})">提交发言</button><button onclick="act(\'speak\',{skip:true})">跳过发言</button></div>'}
-else if(game.phase==="pk_speech"){note=game.pk_players.includes(game.you.seat)?"你进入PK，请陈述自己的理由。":"PK候选人正在陈述理由。";html=game.pk_players.includes(game.you.seat)?'<textarea id="speechInput" maxlength="60" placeholder="你的PK陈述，最多60字"></textarea><button onclick="act(\'pk-speak\',{text:$(\'speechInput\').value})">提交PK发言</button>':'<button onclick="act(\'pk-speak\',{skip:true})">继续</button>'}else if(game.phase==="vote"){note=game.vote_round?"平票 PK：仅可在候选人中重新投票。":"选择一名玩家放逐，也可以弃票。";html=targetSelect(p=>game.vote_round?game.pk_players.includes(p.seat):aliveOthers(p))+'<div class="controlrow"><button onclick="submitVote()">确认投票</button><button onclick="act(\'vote\',{target:null})">弃票</button></div>'}
-else if(game.phase==="hunter"){note="你是猎人。你可以选择一名在场玩家发动技能，或放弃。";html=targetSelect(aliveOthers)+'<div class="controlrow"><button onclick="submitTarget(\'hunter\')">开枪</button><button onclick="act(\'hunter\',{target:null})">放弃技能</button></div>'}
-else if(game.phase==="finished"){note=(game.winner==="狼人阵营"?"狼人阵营获胜：存活狼人数量达到或超过好人数量。":"好人阵营获胜：所有狼人均已出局。")+" 全员身份公开，以下为本局复盘。";const nights=game.recap?.nights||[];const votes=game.recap?.votes||[];html='<h4>全员身份</h4><div>'+game.reveal.map(p=>esc(p.name)+'：'+p.role).join("<br>")+'</div><h4>夜晚行动复盘</h4><div>'+nights.map(n=>"第"+n.day+"夜：狼刀 "+(n.wolf_target||"无")+"；解药 "+(n.antidote?"使用":"未使用")+"；毒药 "+(n.poison_target||"未使用")+"；查验 "+(n.seer||[]).map(s=>s.seer+"查验"+s.target+"="+s.result).join("、")).join("<br>")+'</div><h4>投票复盘</h4><div>'+votes.map(v=>"第"+v.day+"天第"+v.round+"轮："+Object.entries(v.votes).map(([a,b])=>a+"→"+b).join("，")+"；票数："+Object.entries(v.tally||{}).map(([a,n])=>a+" "+n+"票").join("、")).join("<br>")+'</div><button onclick="startGame()">再来一局</button><button onclick="window.close()">关闭游戏</button>'}
-$("notice").textContent=note;c.innerHTML=html;$("actionTitle").textContent=phaseNames[game.phase]||"行动面板"}
+function drawControls(){
+ const c=$("controls");c.innerHTML="";
+ const aliveOthers=p=>p.alive&&!p.is_you;let note="",html="";
+ if(game.phase==="dawn"){
+  note=game.judge_line||"天亮了。";
+  html='<div class="dawn-announcement">'+esc(note)+'</div><button onclick="act(\'reveal\',{})">进入全员亮牌与法官复盘</button>';
+  if(!game.you.alive)html+='<div class="death-banner">你已阵亡，进入观战模式</div>';
+ }else if(game.phase==="finished"){
+  const nights=game.recap?.nights||[];
+  const nightRows=nights.map(n=>{
+   const wolf=(n.wolf_team||[]).join("、")||"未知";
+   const wolfLine="狼人（"+esc(wolf)+"）商定袭击 "+(n.wolf_target?esc(n.wolf_target):"未袭击");
+   const witch=n.antidote?"使用解药救下 "+esc(n.wolf_target||"袭击目标"):(n.poison_target?"使用毒药毒杀 "+esc(n.poison_target):"未用药");
+   const witchLine="女巫（"+esc(n.witch||"未知")+"）"+witch;
+   const seerLine=(n.seer||[]).map(x=>"预言家（"+esc(x.seer)+"）查验 "+esc(x.target)+"，结果："+esc(x.result)).join("<br>")||"预言家：无查验记录";
+   const dead=(n.deaths||[]).map(x=>esc(x.name)+"（"+esc(x.cause||"夜间死亡")+"）").join("、")||"无人死亡";
+   return '<div class="recap-item"><b>第'+n.day+'夜</b><br>'+wolfLine+'<br>'+witchLine+'<br>'+seerLine+'<br>结算：'+dead+'</div>';
+  }).join("");
+  html='<div class="recap-panel"><h4>全员身份</h4><div class="reveal-grid">'+(game.reveal||[]).map(p=>'<div>'+esc(p.name)+' · '+esc(p.role)+'</div>').join("")+'</div><h4>法官复盘 · 夜晚行动</h4>'+(nightRows||'<p>暂无夜晚记录</p>')+'<div class="controlrow"><button onclick="startGame()">再来一局</button><button onclick="window.close()">退出游戏</button></div></div>';
+  note="全员身份已公开。本次夜晚流程与复盘到此结束。";
+  if(!game.you.alive)note="你已阵亡，进入观战模式。"+note;
+ }else if(!game.you.alive&&game.phase!=="hunter"){
+  note="你已阵亡，进入观战模式。";
+  html='<button onclick="act(\'advance\',{})">推进下一阶段</button>';
+ }else if(game.phase==="night"){
+  note=(game.judge_line||"夜幕降临。天黑请闭眼。")+" 选择你的行动，提交后本夜结算。";
+  if(game.you.role==="狼人"){if(game.wolf_advice)note+=" AI队友建议："+game.wolf_advice.name+"。"+game.wolf_advice.reason;html=targetSelect(p=>p.alive&&p.seat!==game.you.seat&&!game.wolf_teammates?.some(w=>w.seat===p.seat))+'<button onclick="submitTarget(\'night\')">确认袭击目标</button>';}
+  else if(game.you.role==="预言家")html=targetSelect(p=>p.seat!==game.you.seat)+'<button onclick="submitTarget(\'night\')">查验</button>';
+  else if(game.you.role==="女巫"){html='<div class="muted">昨夜袭击目标：'+(game.night_victim===null||game.night_victim===undefined?"尚未揭示":esc(game.players[game.night_victim].name))+'</div><div class="controlrow">'+(game.can_use_antidote?'<button onclick="act(\'night\',{antidote:true})">使用解药</button>':'')+(game.can_use_poison?targetSelect(aliveOthers)+'<button onclick="submitPoison()">使用毒药</button>':'')+'<button onclick="act(\'night\',{})">不使用药剂</button></div>';}
+  else html='<button onclick="act(\'night\',{})">等待夜晚结束</button>';
+ }else{note="当前阶段："+(phaseNames[game.phase]||game.phase);}
+ $("notice").textContent=note;c.innerHTML=html;$("actionTitle").textContent=game.phase==="dawn"?"天亮播报":game.phase==="finished"?"全员亮牌与法官复盘":(phaseNames[game.phase]||"行动面板");
+}
 function submitTarget(kind){const t=$("target")?.value;if(t===""){alert("请先选择玩家");return}act(kind,{target:Number(t)})}
 function submitPoison(){const t=$("target")?.value;if(t===""){alert("请先选择玩家");return}act("night",{poison_target:Number(t)})}
 function submitVote(){const t=$("target")?.value;act("vote",{target:t===""?null:Number(t)})}
