@@ -47,7 +47,8 @@ def resolve_night(g,human_action):
     target=None
     if wolves:
         if any(p.is_human for p in wolves): target=human_action.get("wolf_target")
-        else: target=random.choice(good).seat if good else None
+        else: target=human_action.get("wolf_target", g.night_victim)
+        if target is None and not any(p.is_human for p in wolves): target=random.choice(good).seat if good else None
     g.night_victim=target
     seer=next((p for p in g.alive() if p.role=="预言家"),None)
     if seer and not seer.is_human:
@@ -114,8 +115,15 @@ async def start(req:StartRequest):
     GAMES[gid]=g; g.record("暮色降临。八位旅人围坐篝火，你的身份已揭晓。")
     return g.public_state(len(g.players)-1)
 @app.get("/api/games/{gid}")
-async def state(gid): 
-    g=game_or_404(gid); return g.public_state(len(g.players)-1)
+async def state(gid):
+    g=game_or_404(gid)
+    me=human(g)
+    if g.phase=="night" and me.role=="女巫" and g.night_victim is None:
+        wolves=[p for p in g.alive() if p.role=="狼人"]
+        good=[p for p in g.alive() if p.role!="狼人"]
+        if wolves and not any(p.is_human for p in wolves) and good:
+            g.night_victim=random.choice(good).seat
+    return g.public_state(len(g.players)-1)
 
 @app.post("/api/games/{gid}/night")
 async def night(gid,req:ActionRequest):
@@ -126,6 +134,11 @@ async def night(gid,req:ActionRequest):
     if me.role=="狼人":
         excluded={p.seat for p in g.players if p.role=="狼人"}
         living_target(g,req.target,excluded); action["wolf_target"]=req.target
+    else:
+        wolves=[p for p in g.alive() if p.role=="狼人"]
+        good=[p for p in g.alive() if p.role!="狼人"]
+        if wolves and not any(p.is_human for p in wolves):
+            action["wolf_target"]=g.night_victim if g.night_victim is not None else (random.choice(good).seat if good else None)
     elif me.role=="预言家":
         p=living_target(g,req.target,{me.seat})
         g.seer_results.setdefault(me.seat,{})[p.seat]="狼人" if p.role=="狼人" else "好人"
