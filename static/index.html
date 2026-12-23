@@ -157,7 +157,7 @@ function setAction(g){
   }else if(g.you.role==='预言家'){
    c.appendChild(selectControl('nightTarget',playerOptions(g,[7])));
   }else if(g.you.role==='女巫'){
-   const victim=document.createElement('span');victim.textContent=g.night_victim===null?'今晚暂未公布袭击目标':'今晚有人遭到袭击';c.appendChild(victim);
+   const victim=document.createElement('span');victim.textContent=g.night_victim===null?'今晚没有袭击目标':'昨夜遭袭：'+(g.players.find(p=>p.seat===g.night_victim)?.name||'未知玩家');c.appendChild(victim);
    const save=document.createElement('label');save.style.cssText='font-size:12px;white-space:nowrap';save.innerHTML='<input type="checkbox" id="antidote" '+(!g.can_use_antidote?'disabled':'')+'> 使用解药';c.appendChild(save);
    const poison=selectControl('poisonTarget','<option value="">不使用毒药</option>'+playerOptions(g,[7]));poison.disabled=!g.can_use_poison;c.appendChild(poison);
   }else{
