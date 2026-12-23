@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#160c0d"><title>暮色酒馆 · TWILIGHT TAVERN</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700&display=swap');
+
 :root{--bg:#160c0d;--panel:#381115;--red:#651a20;--gold:#b88a48;--fire:#f97a42;--text:#e6d9ce;--bright:#e8c995;--muted:#a9958c;--dead:#6b5f5a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#492026 0,#160c0d 58%);color:var(--text);font-family:'Noto Sans SC',sans-serif;min-height:100vh}
 button,input,textarea{font:inherit}button{border:1px solid var(--gold);background:linear-gradient(135deg,#87412b,#4a1b20);color:#fff0d8;padding:10px 15px;border-radius:8px;cursor:pointer;font-weight:700}button:hover{filter:brightness(1.18)}button:disabled{opacity:.4;cursor:not-allowed}
@@ -27,7 +27,7 @@ header{height:62px;display:flex;align-items:center;justify-content:space-between
 @media(max-width:700px){header{padding:0 12px}.brand{font-size:17px}main{display:flex;flex-direction:column;padding:8px}.left{display:grid;grid-template-columns:1fr 1fr}.left .panel:last-child{grid-column:1/-1}#scene{min-height:560px}.board{height:430px;width:94%}.seat{width:75px}.avatar{width:44px;height:49px}.avatar:before{left:11px}.right{display:flex}.panel{padding:11px}}
 </style></head><body>
 <header><div class="brand">暮色酒馆 <small>TWILIGHT TAVERN · CLASSIC BOARDS</small></div><div id="hud">单机模式 / 标准局 / 8人</div></header>
-<section id="start" class="panel"><h1>TWILIGHT TAVERN</h1><p class="muted">血月升起，八位旅人围坐篝火。<br>辨认真相，活到最后。</p><button onclick="startGame()">开始游戏</button><details class="guide"><summary>新手指南 · 角色与规则</summary><div class="guidebody"><b>角色说明</b><p>狼人：夜晚与狼队友选择一名玩家袭击。</p><p>预言家：每晚查验一名玩家，只获得好人/狼人结果。</p><p>女巫：拥有一瓶解药和一瓶毒药，每种药剂整局限用一次。</p><p>猎人：被投票放逐时可以开枪带走一名其他存活玩家；夜间出局不能发动。</p><p>平民：通过讨论和投票找出狼人。</p><b>一局如何进行</b><p>夜晚依次结算狼人袭击、预言家查验和女巫用药。黎明只公布离场玩家，不公布死亡原因。</p><p>白天玩家依次讨论，之后投票放逐一人。平票进入候选人PK发言并重新投票，最多两轮PK；仍平票则无人出局。</p><p>好人阵营消灭全部狼人获胜；狼人存活人数达到或超过好人存活人数时狼人获胜。</p><p>身份分配随机，人类玩家固定最后一个座位。8/9/12人板子可在开局前选择。</p></div></details><p class="muted">本局默认使用本地 AI；配置 OpenAI Key 后会优先调用 OpenAI，失败自动回退本地 AI。</p></section>
+<section id="start" class="panel"><h1>TWILIGHT TAVERN</h1><p class="muted">血月升起，八位旅人围坐篝火。<br>辨认真相，活到最后。</p><button onclick="startGame()">开始游戏</button><details class="guide"><summary>新手指南 · 角色与规则</summary><div class="guidebody"><b>角色说明</b><p>狼人：夜晚与狼队友选择一名玩家袭击。</p><p>预言家：每晚查验一名玩家，只获得好人/狼人结果。</p><p>女巫：拥有一瓶解药和一瓶毒药，每种药剂整局限用一次。</p><p>猎人：被投票放逐时可以开枪带走一名其他存活玩家；夜间出局不能发动。</p><p>平民：通过讨论和投票找出狼人。</p><b>一局如何进行</b><p>夜晚依次结算狼人袭击、预言家查验和女巫用药。黎明只公布离场玩家，不公布死亡原因。</p><p>白天玩家依次讨论，之后投票放逐一人。平票进入候选人PK发言并重新投票，最多两轮PK；仍平票则无人出局。</p><p>好人阵营消灭全部狼人获胜；狼人存活人数达到或超过好人存活人数时狼人获胜。</p><p>身份与座位每局随机分配，固定8人标准局。</p></div></details><p class="muted">纯单机模式 · 无联网真人 · 无房间 · 文字发言。</p></section>
 <div id="game"><main>
 <aside class="left">
 <section class="panel"><h3>你的身份</h3><div id="myRole" class="rolebox">—</div><div id="roleHint" class="muted">等待开局</div><div id="private" class="muted"></div></section>
@@ -45,7 +45,7 @@ let game=null,selected=null,aiMode="本地模拟AI";
 const $=id=>document.getElementById(id);
 const phaseNames={night:"夜晚",day:"白天讨论",pk_speech:"PK发言",vote:"投票",hunter:"猎人技能",finished:"结算"};
 async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.detail||"请求失败");return d}
-async function startGame(){try{game=await api("/api/games",{});try{const a=await api("/api/ai-status");aiMode=a.mode==="openai"?"OpenAI · "+a.model:"本地模拟AI"}catch(e){}$("start").style.display="none";$("game").style.display="block";render()}catch(e){alert(e.message)}}
+async function startGame(){try{game=await api("/api/games",{});aiMode="本地AI"$("start").style.display="none";$("game").style.display="block";render()}catch(e){alert(e.message)}}
 async function act(path,data){try{game=await api("/api/games/"+game.game_id+"/"+path,data);selected=null;render()}catch(e){alert(e.message)}}
 function roleHint(role){return ({狼人:"夜晚与狼队友共同选择目标。",预言家:"每晚查验一名玩家，结果只有你可见。",女巫:"拥有一瓶解药和一瓶毒药。",猎人:"被投票放逐时，可选择开枪带走一人。",平民:"通过发言与投票找出狼人。"})[role]||""}
 function render(){if(!game)return;const me=game.you;$("hud").textContent="单机模式 / 标准局 / 8人 / "+me.role+(me.role==="狼人"&&game.wolf_teammates?.length?" / 狼队友："+game.wolf_teammates.map(x=>x.name).join("、"):"");$("myRole").textContent=me.role;$("roleHint").textContent=roleHint(me.role);$("day").textContent=game.day;$("alive").textContent=game.alive_count;$("phase").textContent=phaseNames[game.phase];$("pk").textContent=game.vote_round?("第"+game.vote_round+"轮"):"—";
