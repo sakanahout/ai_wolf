@@ -128,6 +128,7 @@ def advance_after_exile(g,exiled):
 
 @app.post("/api/games")
 async def start(req:StartRequest):
+    if req.board is not None: raise HTTPException(400,"当前版本固定为标准8人局。")
     gid=str(uuid.uuid4())[:8]
     try:
         g=new_game(gid,"玩家")
