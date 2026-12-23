@@ -64,6 +64,7 @@ def finish_night(game: Game, human_target: int | None, antidote: bool, poison_ta
         else:
             victim = random.choice(good).seat if good else None
 
+    game.night_victim = victim
     witch = next((p for p in game.alive() if p.role == "女巫"), None)
     if witch and not witch.is_human and victim is not None and game.witch_antidote and random.random() < 0.35:
         game.witch_antidote = False
