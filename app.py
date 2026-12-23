@@ -96,8 +96,10 @@ def ai_vote(g,voter,candidates):
     for seat in valid:
         p=g.player(seat)
         score=random.random()
-        if p.role=="狼人" and voter.role!="狼人": score+=0.8
+        # Local agents use only public information, never hidden role assignments.
         if voter.suspicion.get(seat): score+=voter.suspicion[seat]
+        recent=[x for x in g.speeches[-16:] if x.get("seat")==seat]
+        if recent and any(word in recent[-1].get("text","") for word in ("带节奏","划水","不一致","怀疑")): score+=0.25
         scores.append((score,seat))
     return max(scores)[1] if random.random()>0.12 else None
 
@@ -176,6 +178,28 @@ async def speak(gid,req:ActionRequest):
     g.record("讨论结束，请投票。")
     return g.public_state(me.seat)
 
+@app.post("/api/games/{gid}/pk-speak")
+async def pk_speak(gid,req:ActionRequest):
+    g=game_or_404(gid); me=human(g)
+    if g.phase!="pk_speech": raise HTTPException(400,"当前不是PK发言阶段。")
+    if not me.alive: raise HTTPException(400,"你已出局，不能发言。")
+    if me.seat in g.pk_seats:
+        line=(req.text or "").strip()
+        if not req.skip and (not line or len(line)>60): raise HTTPException(400,"PK发言需为1至60个字符。")
+        if not req.skip:
+            g.speeches.append({"seat":me.seat,"name":me.name,"text":line,"is_human":True})
+            g.record(f"{me.name}（PK）：{line}")
+    for seat in g.pk_seats:
+        p=g.player(seat)
+        if p.is_human or not p.alive: continue
+        fallback=local_speech(g,p)
+        speech=await generate_speech(g,p,fallback)
+        g.speeches.append({"seat":p.seat,"name":p.name,"text":speech,"is_human":False})
+        g.record(f"{p.name}（PK）：{speech}")
+    g.phase="vote"
+    g.record("PK发言结束，开始重新投票。")
+    return g.public_state(me.seat)
+
 @app.post("/api/games/{gid}/vote")
 async def vote(gid,req:ActionRequest):
     g=game_or_404(gid); me=human(g)
@@ -201,8 +225,8 @@ async def vote(gid,req:ActionRequest):
     high=max(tally.values()); tied=sorted(s for s,n in tally.items() if n==high)
     if len(tied)>1:
         if g.vote_round<2:
-            g.vote_round+=1; g.pk_seats=tied; g.phase="vote"
-            g.record("出现平票，进入PK发言后重新投票。")
+            g.vote_round+=1; g.pk_seats=tied; g.phase="pk_speech"
+            g.record("出现平票，候选玩家进入PK发言。")
         else:
             g.record("PK后仍然平票，本轮无人出局。"); g.day+=1; g.phase="night"; g.vote_round=0; g.pk_seats=[]
         return g.public_state(me.seat)
