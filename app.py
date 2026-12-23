@@ -148,10 +148,16 @@ async def state(gid):
         if wolves and not any(p.is_human for p in wolves) and good:
             g.night_victim=random.choice(good).seat
     if g.phase=="night" and me.role=="狼人" and me.alive:
+        g.judge_line="狼人请睁眼，与狼队友商量并选择今晚的袭击目标。"
         candidates=[p for p in g.alive() if p.role!="狼人"]
-        if candidates:
+        if candidates and "wolf_advice" not in g.night_actions:
             advised=random.choice(candidates)
-            g.night_actions["wolf_advice"]={"target":advised.seat,"name":advised.name,"reason":"AI队友建议优先考虑尚未充分发言、且容易影响白天判断的目标；你可以自行更改。"}
+            g.night_actions["wolf_advice"]={"target":advised.seat,"name":advised.name,"reason":"AI队友建议结合白天发言选择目标；你可以自行更改。"}
+            g.night_actions["wolf_discussion"]=[{"name":p.name,"line":random.choice(["我倾向于优先处理逻辑最清晰、可能带领好人判断的人。","可以考虑昨晚信息较多的目标，减少好人阵营的线索。","我建议结合发言与投票倾向商量目标。"])} for p in g.alive() if p.role=="狼人" and not p.is_human]
+    elif g.phase=="night" and me.role=="预言家" and me.alive:
+        g.judge_line="预言家请睁眼，选择一名玩家查验。"
+    elif g.phase=="night" and me.role=="女巫" and me.alive:
+        g.judge_line="女巫请睁眼。昨夜离场的是："+(g.player(g.night_victim).name if g.night_victim is not None else "无人")+"。你可以选择是否使用解药或毒药。"
     return g.public_state(g.human_seat)
 
 @app.post("/api/games/{gid}/night")
