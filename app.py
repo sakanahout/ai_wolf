@@ -115,7 +115,7 @@ def ai_vote(g,voter,candidates):
     return max(scores)[1] if random.random()>0.12 else None
 
 def advance_after_exile(g,exiled):
-    if exiled.role=="猎人" and exiled.seat==len(g.players)-1:
+    if exiled.role=="猎人" and exiled.seat==g.human_seat:
         g.pending_hunter=exiled.seat; g.phase="hunter"; return
     if exiled.role=="猎人" and exiled.alive is False:
         # AI hunter's shot is resolved only on voting exile.
