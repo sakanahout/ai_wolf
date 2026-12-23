@@ -168,7 +168,7 @@ async def night(gid,req:ActionRequest):
         if req.antidote and (not g.witch_antidote or g.night_victim is None): raise HTTPException(400,"当前无法使用解药。")
         if req.poison_target is not None:
             if not g.witch_poison: raise HTTPException(400,"毒药已经用过。")
-            living_target(g,req.poison_target)
+            living_target(g,req.poison_target,{me.seat})
         action.update({"antidote":req.antidote,"poison_target":req.poison_target})
     resolve_night(g,action)
     return g.public_state(me.seat)
@@ -306,7 +306,7 @@ async def hunter(gid,req:ActionRequest):
     g=game_or_404(gid); me=human(g)
     if g.phase!="hunter" or g.pending_hunter!=me.seat: raise HTTPException(400,"当前没有待处理的猎人技能。")
     if req.target is not None:
-        p=living_target(g,req.target); p.alive=False; g.record(f"{p.name}离开了酒馆。")
+        p=living_target(g,req.target,{me.seat}); p.alive=False; g.record(f"{p.name}离开了酒馆。")
     else:g.record("你选择不发动技能。")
     g.pending_hunter=None; g.check_winner()
     if not g.winner: g.day+=1; g.phase="night"; g.night_step="wolves"; g.vote_round=0; g.pk_seats=[]
