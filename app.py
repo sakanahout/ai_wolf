@@ -74,8 +74,11 @@ def resolve_night(g,human_action):
         g.witch_poison=False
     else: poison=None
     deaths=set()
-    if wolf_target is not None and not antidote: deaths.add(wolf_target)
-    if poison is not None: deaths.add(poison)
+    death_causes={}
+    if wolf_target is not None and not antidote:
+        deaths.add(wolf_target); death_causes[wolf_target]="狼人袭击"
+    if poison is not None:
+        deaths.add(poison); death_causes[poison]="女巫毒药"
     for seat in deaths: g.player(seat).alive=False
     g.night_victim=wolf_target
     g.poison_target=poison
@@ -86,7 +89,7 @@ def resolve_night(g,human_action):
         "antidote":bool(antidote),"witch":witch.name if witch else "女巫",
         "poison_target":g.player(poison).name if poison is not None else None,
         "seer":[seer_action] if seer_action else [],
-        "deaths":[{"seat":seat,"name":g.player(seat).name} for seat in sorted(deaths)]
+        "deaths":[{"seat":seat,"name":g.player(seat).name,"cause":death_causes[seat]} for seat in sorted(deaths)]
     })
     g.dawn_deaths=sorted(deaths)
     if not deaths:
