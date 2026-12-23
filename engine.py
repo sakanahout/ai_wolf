@@ -47,6 +47,11 @@ class Game:
     votes: dict[int, int | None] = field(default_factory=dict)
     voted: list[int] = field(default_factory=list)
     night_actions: dict[str, Any] = field(default_factory=dict)
+    human_seat: int = 7
+    night_history: list[dict[str, Any]] = field(default_factory=list)
+    vote_history: list[dict[str, Any]] = field(default_factory=list)
+    recap: dict[str, Any] = field(default_factory=dict)
+    judge_line: str = ""
 
     def alive(self): return [p for p in self.players if p.alive]
     def player(self, seat: int) -> Player:
@@ -70,7 +75,7 @@ class Game:
                   "statusLabel":"你" if p.seat==viewer_seat else ("在场" if p.alive else "已出局")}
                  for p in self.players]
         state = {"game_id":self.game_id,"phase":self.phase,"night_step":self.night_step,
-                 "day":self.day,"you":{"seat":viewer.seat,"name":viewer.name,"role":viewer.role,"alive":viewer.alive},
+                 "day":self.day,"you":{"seat":viewer.seat,"name":"玩家","role":viewer.role,"alive":viewer.alive},
                  "players":seats,"log":self.log[-70:],"winner":self.winner,
                  "alive_count":len(self.alive()),"vote_round":self.vote_round,
                  "speeches":self.speeches[-20:],"board":{"id":self.board["id"],"name":self.board["name"]},
@@ -84,8 +89,11 @@ class Game:
             state["night_victim"]=self.night_victim
         if self.phase in ("vote","pk_speech") and self.vote_round>0: state["pk_players"]=self.pk_seats
         if self.phase=="hunter" and self.pending_hunter==viewer_seat: state["hunter_pending"]=True
+        state["judge_line"]=self.judge_line
+        state["remaining_players"]=[p.name for p in self.alive()]
         if self.phase=="finished":
             state["reveal"]=[{"seat":p.seat,"name":p.name,"role":p.role,"team":ROLE_TEAM[p.role]} for p in self.players]
+            state["recap"]={"nights":self.night_history,"votes":self.vote_history}
         return state
 
 def validate_board(board: dict[str, Any]):
@@ -98,16 +106,20 @@ def validate_board(board: dict[str, Any]):
     return board
 
 def new_game(game_id: str, human_name: str="玩家", rng: random.Random|None=None, board: dict[str,Any]|None=None):
+    # V1.0 first milestone: fixed 8-player offline board; the human seat is randomized.
     rng=rng or random.Random()
-    cfg={**DEFAULT_BOARD,"roles":dict((board or DEFAULT_BOARD)["roles"]),"seats":(board or DEFAULT_BOARD)["seats"]}
-    cfg["id"]=(board or DEFAULT_BOARD).get("id","custom")
-    cfg["name"]=(board or DEFAULT_BOARD).get("name","自定义板子")
-    validate_board(cfg)
+    cfg={**DEFAULT_BOARD,"roles":dict(DEFAULT_BOARD["roles"]),"seats":8}
     roles=[r for r,n in cfg["roles"].items() for _ in range(n)]
     rng.shuffle(roles)
-    human_seat=cfg["seats"]-1
-    players=[Player(i,(human_name or "玩家") if i==human_seat else f"AI-{i+1}",i==human_seat,roles[i]) for i in range(cfg["seats"])]
-    return Game(game_id,players,cfg)
+    seats=list(range(8)); rng.shuffle(seats)
+    human_seat=seats[0]
+    ai_names=iter([f"A{i}" for i in range(1,8)])
+    players=[]
+    for seat in range(8):
+        is_human=seat==human_seat
+        players.append(Player(seat,"玩家" if is_human else next(ai_names),is_human,roles[seat]))
+    return Game(game_id,players,cfg,human_seat=human_seat)
+
 
 def local_speech(game: Game, player: Player):
     alive=game.alive()
