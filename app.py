@@ -22,6 +22,7 @@ async def ai_status(): return provider_status()
 
 class StartRequest(BaseModel):
     name:str=Field(default="旅人",max_length=16)
+    board:Optional[dict]=None
 class ActionRequest(BaseModel):
     seat:int=7
     target:Optional[int]=None
@@ -117,8 +118,12 @@ def advance_after_exile(g,exiled):
 
 @app.post("/api/games")
 async def start(req:StartRequest):
-    gid=str(uuid.uuid4())[:8]; g=new_game(gid,req.name.strip() or "旅人")
-    GAMES[gid]=g; g.record("暮色降临。八位旅人围坐篝火，你的身份已揭晓。")
+    gid=str(uuid.uuid4())[:8]
+    try:
+        g=new_game(gid,req.name.strip() or "旅人",board=req.board)
+    except (ValueError,KeyError,TypeError) as exc:
+        raise HTTPException(400,str(exc))
+    GAMES[gid]=g; g.record(f"暮色降临。{len(g.players)}位旅人围坐篝火，你的身份已揭晓。")
     return g.public_state(len(g.players)-1)
 @app.get("/api/games/{gid}")
 async def state(gid):
