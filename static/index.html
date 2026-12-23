@@ -26,8 +26,8 @@ header{height:62px;display:flex;align-items:center;justify-content:space-between
 @media(max-width:1050px){main{grid-template-columns:190px minmax(320px,1fr)}.right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}#scene{min-height:610px}}
 @media(max-width:700px){header{padding:0 12px}.brand{font-size:17px}main{display:flex;flex-direction:column;padding:8px}.left{display:grid;grid-template-columns:1fr 1fr}.left .panel:last-child{grid-column:1/-1}#scene{min-height:560px}.board{height:430px;width:94%}.seat{width:75px}.avatar{width:44px;height:49px}.avatar:before{left:11px}.right{display:flex}.panel{padding:11px}}
 </style></head><body>
-<header><div class="brand">暮色酒馆 <small>TWILIGHT TAVERN · CLASSIC 8</small></div><div id="hud">尚未开始</div></header>
-<section id="start" class="panel"><h1>TWILIGHT TAVERN</h1><p class="muted">血月升起，八位旅人围坐篝火。<br>辨认真相，活到最后。</p><input id="playerName" maxlength="16" value="旅人" placeholder="你的名字"><button onclick="startGame()">进入酒馆</button><p class="muted">本局使用本地 AI 模拟对局，无需 API Key。</p></section>
+<header><div class="brand">暮色酒馆 <small>TWILIGHT TAVERN · CLASSIC BOARDS</small></div><div id="hud">尚未开始</div></header>
+<section id="start" class="panel"><h1>TWILIGHT TAVERN</h1><p class="muted">血月升起，八位旅人围坐篝火。<br>辨认真相，活到最后。</p><input id="playerName" maxlength="16" value="旅人" placeholder="你的名字"><select id="boardSize"><option value="8">经典八人局</option><option value="9">进阶九人局</option><option value="12">标准十二人局</option></select><button onclick="startGame()">进入酒馆</button><p class="muted">本局使用本地 AI 模拟对局，无需 API Key。</p></section>
 <div id="game"><main>
 <aside class="left">
 <section class="panel"><h3>你的身份</h3><div id="myRole" class="rolebox">—</div><div id="roleHint" class="muted">等待开局</div><div id="private" class="muted"></div></section>
@@ -45,7 +45,7 @@ let game=null,selected=null,aiMode="本地模拟AI";
 const $=id=>document.getElementById(id);
 const phaseNames={night:"夜晚",day:"白天讨论",pk_speech:"PK发言",vote:"投票",hunter:"猎人技能",finished:"结算"};
 async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.detail||"请求失败");return d}
-async function startGame(){try{game=await api("/api/games",{name:$("playerName").value||"旅人"});try{const a=await api("/api/ai-status");aiMode=a.mode==="openai"?"OpenAI · "+a.model:"本地模拟AI"}catch(e){}$("start").style.display="none";$("game").style.display="block";render()}catch(e){alert(e.message)}}
+async function startGame(){try{const n=Number($("boardSize").value);const boards={8:null,9:{id:"classic_9",name:"进阶九人局",seats:9,roles:{"狼人":2,"预言家":1,"女巫":1,"猎人":1,"平民":4}},12:{id:"classic_12",name:"标准十二人局",seats:12,roles:{"狼人":3,"预言家":1,"女巫":1,"猎人":1,"平民":6}}};game=await api("/api/games",{name:$("playerName").value||"旅人",board:boards[n]});try{const a=await api("/api/ai-status");aiMode=a.mode==="openai"?"OpenAI · "+a.model:"本地模拟AI"}catch(e){}$("start").style.display="none";$("game").style.display="block";render()}catch(e){alert(e.message)}}
 async function act(path,data){try{game=await api("/api/games/"+game.game_id+"/"+path,data);selected=null;render()}catch(e){alert(e.message)}}
 function roleHint(role){return ({狼人:"夜晚与狼队友共同选择目标。",预言家:"每晚查验一名玩家，结果只有你可见。",女巫:"拥有一瓶解药和一瓶毒药。",猎人:"被投票放逐时，可选择开枪带走一人。",平民:"通过发言与投票找出狼人。"})[role]||""}
 function render(){if(!game)return;const me=game.you;$("hud").textContent="第 "+game.day+" 天 · "+phaseNames[game.phase];$("myRole").textContent=me.role;$("roleHint").textContent=roleHint(me.role);$("day").textContent=game.day;$("alive").textContent=game.alive_count;$("phase").textContent=phaseNames[game.phase];$("pk").textContent=game.vote_round?("第"+game.vote_round+"轮"):"—";
