@@ -54,7 +54,7 @@ def resolve_night(g,human_action):
         if any(p.is_human for p in wolves): target=human_action.get("wolf_target")
         else: target=human_action.get("wolf_target", g.night_victim)
         if target is None and not any(p.is_human for p in wolves): target=random.choice(good).seat if good else None
-    g.night_victim=target
+    wolf_attack_target=target
     seer=next((p for p in g.alive() if p.role=="预言家"),None)
     if seer and not seer.is_human:
         pool=[p for p in g.alive() if p.seat!=seer.seat]
@@ -82,7 +82,7 @@ def resolve_night(g,human_action):
         if results:
             last_seat,last_result=list(results.items())[-1]
             seer_actions.append({"seer":g.player(seer_seat).name,"target":g.player(last_seat).name,"result":last_result})
-    g.night_history.append({"day":g.day,"wolf_target":g.player(g.night_victim).name if g.night_victim is not None else None,
+    g.night_history.append({"day":g.day,"wolf_target":g.player(wolf_attack_target).name if wolf_attack_target is not None else None,
         "antidote":bool(antidote),"poison_target":g.player(poison).name if poison is not None else None,"seer":seer_actions})
     g.judge_line="天亮了。请睁眼。"
     g.record(g.judge_line)
@@ -167,16 +167,19 @@ async def night(gid,req:ActionRequest):
     if me.role=="狼人":
         excluded={p.seat for p in g.players if p.role=="狼人"}
         living_target(g,req.target,excluded); action["wolf_target"]=req.target
+        g.night_actions["wolf_discussion"]=[{"name":p.name,"line":random.choice(["我倾向于选择发言比较突出的目标。","建议优先考虑对好人阵营威胁较大的玩家。","我同意先结合场上信息再决定目标。"])} for p in g.alive() if p.role=="狼人" and not p.is_human]
     else:
         wolves=[p for p in g.alive() if p.role=="狼人"]
         good=[p for p in g.alive() if p.role!="狼人"]
         if wolves and not any(p.is_human for p in wolves):
             action["wolf_target"]=g.night_victim if g.night_victim is not None else (random.choice(good).seat if good else None)
     if me.role=="预言家":
+        g.judge_line="预言家请睁眼，选择一名玩家查验。"
         p=living_target(g,req.target,{me.seat})
         g.seer_results.setdefault(me.seat,{})[p.seat]="狼人" if p.role=="狼人" else "好人"
         g.record("你完成了查验。")
     elif me.role=="女巫":
+        g.judge_line="女巫请睁眼。昨夜离场的是："+(g.player(g.night_victim).name if g.night_victim is not None else "无人")+"。是否使用解药？是否使用毒药？"
         if req.antidote and (not g.witch_antidote or g.night_victim is None): raise HTTPException(400,"当前无法使用解药。")
         if req.poison_target is not None:
             if not g.witch_poison: raise HTTPException(400,"毒药已经用过。")
