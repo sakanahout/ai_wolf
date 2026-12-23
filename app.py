@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from engine import Game, local_speech, new_game, ROLE_TEAM, DEFAULT_BOARD
-from ai_provider import generate_speech, choose_vote, provider_status
+
 
 app=FastAPI(title="暮色酒馆",version="1.0.0")
 app.mount("/static",StaticFiles(directory="static"),name="static")
@@ -16,9 +16,6 @@ GAMES:dict[str,Game]={}
 async def home(): return FileResponse("static/index.html")
 @app.get("/healthz")
 async def health(): return {"status":"ok","service":"twilight-tavern","version":"1.0.0"}
-
-@app.get("/api/ai-status")
-async def ai_status(): return provider_status()
 
 class StartRequest(BaseModel):
     name:str=Field(default="旅人",max_length=16)
@@ -208,7 +205,7 @@ async def speak(gid,req:ActionRequest):
     for p in g.alive():
         if p.is_human: continue
         fallback=local_speech(g,p)
-        speech=await generate_speech(g,p,fallback)
+        speech=fallback
         g.speeches.append({"seat":p.seat,"name":p.name,"text":speech,"is_human":False})
         g.record(f"{p.name}：{speech}")
     g.phase="vote"; g.votes={}; g.voted=[]
@@ -249,7 +246,7 @@ async def vote(gid,req:ActionRequest):
     for p in g.alive():
         if p.is_human: continue
         fallback=ai_vote(g,p,allowed)
-        votes[p.seat]=await choose_vote(g,p,allowed,fallback)
+        votes[p.seat]=fallback
     g.votes=votes
     detail="、".join(f"{g.player(s).name}→{g.player(t).name if t is not None else '弃票'}" for s,t in votes.items())
     g.record("投票明细："+detail)
