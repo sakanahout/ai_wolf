@@ -56,7 +56,9 @@ def resolve_night(g,human_action):
     if seer and not seer.is_human:
         pool=[p for p in g.alive() if p.seat!=seer.seat]
         if pool:
-            chosen=random.choice(pool); g.seer_results.setdefault(seer.seat,{})[chosen.seat]="狼人" if chosen.role=="狼人" else "好人"
+            chosen=random.choice(pool); result="狼人" if chosen.role=="狼人" else "好人"
+            g.seer_results.setdefault(seer.seat,{})[chosen.seat]=result
+            g.night_actions["seer_action"]={"seer":seer.name,"target":chosen.name,"result":result}
     witch=next((p for p in g.alive() if p.role=="女巫"),None)
     antidote=False; poison=None
     if witch and witch.is_human:
@@ -74,13 +76,9 @@ def resolve_night(g,human_action):
         g.witch_poison=False; g.player(poison).alive=False
     if target is not None: g.player(target).alive=False
     g.night_victim=target
-    seer_actions=[]
-    for seer_seat, results in g.seer_results.items():
-        if results:
-            last_seat,last_result=list(results.items())[-1]
-            seer_actions.append({"seer":g.player(seer_seat).name,"target":g.player(last_seat).name,"result":last_result})
+    seer_action=g.night_actions.get("seer_action")
     g.night_history.append({"day":g.day,"wolf_target":g.player(wolf_attack_target).name if wolf_attack_target is not None else None,
-        "antidote":bool(antidote),"poison_target":g.player(poison).name if poison is not None else None,"seer":seer_actions})
+        "antidote":bool(antidote),"poison_target":g.player(poison).name if poison is not None else None,"seer":[seer_action] if seer_action else []})
     g.judge_line="天亮了。请睁眼。"
     g.record(g.judge_line)
     departed=[]
@@ -180,7 +178,9 @@ async def night(gid,req:ActionRequest):
     if me.role=="预言家":
         g.judge_line="预言家请睁眼，选择一名玩家查验。"
         p=living_target(g,req.target,{me.seat})
-        g.seer_results.setdefault(me.seat,{})[p.seat]="狼人" if p.role=="狼人" else "好人"
+        result="狼人" if p.role=="狼人" else "好人"
+        g.seer_results.setdefault(me.seat,{})[p.seat]=result
+        g.night_actions["seer_action"]={"seer":"玩家","target":p.name,"result":result}
         g.record("你完成了查验。")
     elif me.role=="女巫":
         g.judge_line="女巫请睁眼。昨夜离场的是："+(g.player(g.night_victim).name if g.night_victim is not None else "无人")+"。是否使用解药？是否使用毒药？"
