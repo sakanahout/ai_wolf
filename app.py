@@ -234,6 +234,58 @@ async def vote(gid,req:ActionRequest):
     advance_after_exile(g,out)
     return g.public_state(me.seat)
 
+@app.post("/api/games/{gid}/advance")
+async def advance_spectator(gid):
+    g=game_or_404(gid); me=human(g)
+    if me.alive: raise HTTPException(400,"玩家仍在场，不能使用旁观推进。")
+    if g.phase=="finished": return g.public_state(me.seat)
+    if g.phase=="hunter" and g.pending_hunter==me.seat:
+        raise HTTPException(400,"你是猎人，请先决定是否发动技能。")
+    if g.phase=="night":
+        resolve_night(g,{})
+    elif g.phase=="day":
+        for p in g.alive():
+            if p.is_human: continue
+            fallback=local_speech(g,p)
+            speech=await generate_speech(g,p,fallback)
+            g.speeches.append({"seat":p.seat,"name":p.name,"text":speech,"is_human":False})
+            g.record(f"{p.name}：{speech}")
+        g.phase="vote"; g.votes={}; g.voted=[]
+        g.record("讨论结束，请投票。")
+    elif g.phase=="pk_speech":
+        for seat in g.pk_seats:
+            p=g.player(seat)
+            if not p.alive: continue
+            fallback=local_speech(g,p)
+            speech=await generate_speech(g,p,fallback)
+            g.speeches.append({"seat":p.seat,"name":p.name,"text":speech,"is_human":False})
+            g.record(f"{p.name}（PK）：{speech}")
+        g.phase="vote"; g.record("PK发言结束，开始重新投票。")
+    elif g.phase=="vote":
+        allowed=g.pk_seats if g.vote_round else [p.seat for p in g.alive()]
+        votes={p.seat:ai_vote(g,p,allowed) for p in g.alive() if not p.is_human}
+        tally={}
+        for target in votes.values():
+            if target is not None:tally[target]=tally.get(target,0)+1
+        g.votes=votes
+        g.record("玩家已出局，AI继续完成本轮投票。")
+        if not tally:
+            g.record("全员弃票，本轮无人出局。")
+            g.day+=1; g.phase="night"; g.night_step="wolves"; g.vote_round=0; g.pk_seats=[]
+        else:
+            high=max(tally.values()); tied=sorted(s for s,n in tally.items() if n==high)
+            if len(tied)>1 and g.vote_round<2:
+                g.vote_round+=1; g.pk_seats=tied; g.phase="pk_speech"
+                g.record("出现平票，候选玩家进入PK发言。")
+            elif len(tied)>1:
+                g.record("PK后仍然平票，本轮无人出局。")
+                g.day+=1; g.phase="night"; g.night_step="wolves"; g.vote_round=0; g.pk_seats=[]
+            else:
+                out=g.player(tied[0]); out.alive=False
+                g.record(f"投票结果：{out.name}被放逐。")
+                advance_after_exile(g,out)
+    return g.public_state(me.seat)
+
 @app.post("/api/games/{gid}/hunter")
 async def hunter(gid,req:ActionRequest):
     g=game_or_404(gid); me=human(g)
