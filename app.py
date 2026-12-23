@@ -77,12 +77,22 @@ def resolve_night(g,human_action):
         g.witch_poison=False; g.player(poison).alive=False
     if target is not None: g.player(target).alive=False
     g.night_victim=target
-    if target is None and poison is None: g.record("昨夜平安无事。")
+    seer_actions=[]
+    for seer_seat, results in g.seer_results.items():
+        if results:
+            last_seat,last_result=list(results.items())[-1]
+            seer_actions.append({"seer":g.player(seer_seat).name,"target":g.player(last_seat).name,"result":last_result})
+    g.night_history.append({"day":g.day,"wolf_target":g.player(g.night_victim).name if g.night_victim is not None else None,
+        "antidote":bool(antidote),"poison_target":g.player(poison).name if poison is not None else None,"seer":seer_actions})
+    g.judge_line="天亮了。请睁眼。"
+    g.record(g.judge_line)
+    departed=[]
+    if target is not None: departed.append(g.player(target).name)
+    if poison is not None: departed.append(g.player(poison).name)
+    if not departed: g.record("昨夜平安无事。")
     else:
-        departed=[]
-        if target is not None: departed.append(g.player(target).name)
-        if poison is not None: departed.append(g.player(poison).name)
         for name in dict.fromkeys(departed): g.record(f"昨夜，{name}离开了酒馆。")
+    g.record("当前存活玩家："+ "、".join(p.name for p in g.alive()))
     g.night_actions={}
     g.check_winner()
     if not g.winner: g.phase="day"; g.night_step=""; g.speeches=[]
@@ -236,6 +246,7 @@ async def vote(gid,req:ActionRequest):
     tally={}
     for t in votes.values():
         if t is not None:tally[t]=tally.get(t,0)+1
+    g.vote_history.append({"day":g.day,"round":g.vote_round+1,"votes":{g.player(s).name:(g.player(t).name if t is not None else "弃票") for s,t in votes.items()},"tally":{g.player(s).name:n for s,n in tally.items()}})
     if not tally:
         g.record("全员弃票，本轮无人出局。"); g.day+=1; g.phase="night"; g.vote_round=0; g.pk_seats=[]
         return g.public_state(me.seat)
@@ -248,6 +259,7 @@ async def vote(gid,req:ActionRequest):
             g.record("PK后仍然平票，本轮无人出局。"); g.day+=1; g.phase="night"; g.vote_round=0; g.pk_seats=[]
         return g.public_state(me.seat)
     out=g.player(tied[0]); out.alive=False; g.record(f"投票结果：{out.name}被放逐。")
+    g.record("当前存活玩家："+ "、".join(p.name for p in g.alive()))
     advance_after_exile(g,out)
     return g.public_state(me.seat)
 
