@@ -45,7 +45,7 @@ let game=null,selected=null,aiMode="本地模拟AI";
 const $=id=>document.getElementById(id);
 const phaseNames={night:"夜晚",day:"白天讨论",pk_speech:"PK发言",vote:"投票",hunter:"猎人技能",finished:"结算"};
 async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.detail||"请求失败");return d}
-async function startGame(){try{game=await api("/api/games",{});aiMode="本地AI"$("start").style.display="none";$("game").style.display="block";render()}catch(e){alert(e.message)}}
+async function startGame(){try{game=await api("/api/games",{});aiMode="本地AI";$("start").style.display="none";$("game").style.display="block";render()}catch(e){alert(e.message)}}
 async function act(path,data){try{game=await api("/api/games/"+game.game_id+"/"+path,data);selected=null;render()}catch(e){alert(e.message)}}
 function roleHint(role){return ({狼人:"夜晚与狼队友共同选择目标。",预言家:"每晚查验一名玩家，结果只有你可见。",女巫:"拥有一瓶解药和一瓶毒药。",猎人:"被投票放逐时，可选择开枪带走一人。",平民:"通过发言与投票找出狼人。"})[role]||""}
 function render(){if(!game)return;const me=game.you;$("hud").textContent="单机模式 / 标准局 / 8人 / "+me.role+(me.role==="狼人"&&game.wolf_teammates?.length?" / 狼队友："+game.wolf_teammates.map(x=>x.name).join("、"):"");$("myRole").textContent=me.role;$("roleHint").textContent=roleHint(me.role);$("day").textContent=game.day;$("alive").textContent=game.alive_count;$("phase").textContent=phaseNames[game.phase];$("pk").textContent=game.vote_round?("第"+game.vote_round+"轮"):"—";
