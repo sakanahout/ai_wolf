@@ -33,11 +33,10 @@ class ApiFlowTests(unittest.TestCase):
         self.assertTrue(game.player(victim).alive)
         self.assertEqual(game.phase,"day")
 
-    def test_custom_board_creation_endpoint(self):
+    def test_custom_board_is_rejected_in_first_milestone(self):
         board={"id":"test9","name":"九人测试","seats":9,"roles":{"狼人":2,"预言家":1,"女巫":1,"猎人":1,"平民":4}}
         response=self.client.post("/api/games",json={"name":"Test","board":board})
-        self.assertEqual(response.status_code,200)
-        self.assertEqual(len(response.json()["players"]),9)
+        self.assertEqual(response.status_code,400)
 
     def test_eliminated_human_can_advance_ai_game(self):
         game=self.make_game(["狼人","狼人","预言家","女巫","猎人","平民","平民","平民"],phase="day")
