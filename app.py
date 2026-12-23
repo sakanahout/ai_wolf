@@ -40,7 +40,7 @@ def living_target(g,seat,exclude=()):
     p=g.player(seat)
     if not p.alive or seat in exclude: raise HTTPException(400,"该玩家不能作为目标。")
     return p
-def human(g): return g.player(len(g.players)-1)
+def human(g): return g.player(g.human_seat)
 def private_ai_action(g,role):
     candidates=[p for p in g.alive() if p.role!=role]
     return random.choice(candidates).seat if candidates else None
@@ -120,11 +120,13 @@ def advance_after_exile(g,exiled):
 async def start(req:StartRequest):
     gid=str(uuid.uuid4())[:8]
     try:
-        g=new_game(gid,req.name.strip() or "旅人",board=req.board)
+        g=new_game(gid,"玩家")
     except (ValueError,KeyError,TypeError) as exc:
         raise HTTPException(400,str(exc))
-    GAMES[gid]=g; g.record(f"暮色降临。{len(g.players)}位旅人围坐篝火，你的身份已揭晓。")
-    return g.public_state(len(g.players)-1)
+    GAMES[gid]=g
+    g.judge_line="欢迎各位玩家，游戏正式开始，天黑请闭眼。"
+    g.record(g.judge_line)
+    return g.public_state(g.human_seat)
 @app.get("/api/games/{gid}")
 async def state(gid):
     g=game_or_404(gid)
@@ -139,7 +141,7 @@ async def state(gid):
         if candidates:
             advised=random.choice(candidates)
             g.night_actions["wolf_advice"]={"target":advised.seat,"name":advised.name,"reason":"AI队友建议优先考虑尚未充分发言、且容易影响白天判断的目标；你可以自行更改。"}
-    return g.public_state(len(g.players)-1)
+    return g.public_state(g.human_seat)
 
 @app.post("/api/games/{gid}/night")
 async def night(gid,req:ActionRequest):
