@@ -143,7 +143,7 @@ async def night(gid,req:ActionRequest):
         good=[p for p in g.alive() if p.role!="狼人"]
         if wolves and not any(p.is_human for p in wolves):
             action["wolf_target"]=g.night_victim if g.night_victim is not None else (random.choice(good).seat if good else None)
-    elif me.role=="预言家":
+    if me.role=="预言家":
         p=living_target(g,req.target,{me.seat})
         g.seer_results.setdefault(me.seat,{})[p.seat]="狼人" if p.role=="狼人" else "好人"
         g.record("你完成了查验。")
