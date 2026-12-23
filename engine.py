@@ -11,6 +11,7 @@ DEFAULT_BOARD = {
     "roles": {"狼人": 2, "预言家": 1, "女巫": 1, "猎人": 1, "平民": 3},
     "night_order": ["狼人", "预言家", "女巫"],
 }
+ROLE_COUNTS = DEFAULT_BOARD["roles"]
 ROLE_TEAM = {"狼人": "狼人阵营", "预言家": "好人阵营", "女巫": "好人阵营", "猎人": "好人阵营", "平民": "好人阵营"}
 
 @dataclass
