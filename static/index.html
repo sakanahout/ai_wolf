@@ -43,7 +43,7 @@ header{height:62px;display:flex;align-items:center;justify-content:space-between
 <script>
 let game=null,selected=null,aiMode="本地模拟AI";
 const $=id=>document.getElementById(id);
-const phaseNames={night:"夜晚",day:"白天讨论",vote:"投票",hunter:"猎人技能",finished:"结算"};
+const phaseNames={night:"夜晚",day:"白天讨论",pk_speech:"PK发言",vote:"投票",hunter:"猎人技能",finished:"结算"};
 async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.detail||"请求失败");return d}
 async function startGame(){try{game=await api("/api/games",{name:$("playerName").value||"旅人"});try{const a=await api("/api/ai-status");aiMode=a.mode==="openai"?"OpenAI · "+a.model:"本地模拟AI"}catch(e){}$("start").style.display="none";$("game").style.display="block";render()}catch(e){alert(e.message)}}
 async function act(path,data){try{game=await api("/api/games/"+game.game_id+"/"+path,data);selected=null;render()}catch(e){alert(e.message)}}
@@ -62,10 +62,11 @@ if(game.phase==="night"){note="夜幕降临。选择你的行动，提交后本�
  else if(game.you.role==="女巫"){html='<div class="muted">昨夜袭击目标：'+(game.night_victim===null||game.night_victim===undefined?"尚未揭示":esc(game.players[game.night_victim].name))+'</div><div class="controlrow">'+(game.can_use_antidote?'<button onclick="act(\'night\',{antidote:true})">使用解药</button>':'')+(game.can_use_poison?targetSelect(aliveOthers)+'<button onclick="submitTarget(\'poison\')">使用毒药</button>':'')+'<button onclick="act(\'night\',{})">不使用药剂</button></div>'}
  else html='<button onclick="act(\'night\',{})">等待夜晚结束</button>';
 }else if(game.phase==="day"){note="白天讨论。AI 将依次发言，你可以发言（最多60字）或跳过。";html='<textarea id="speechInput" maxlength="60" placeholder="说出你的判断……最多60字"></textarea><div class="controlrow"><button onclick="act(\'speak\',{text:$(\'speechInput\').value})">提交发言</button><button onclick="act(\'speak\',{skip:true})">跳过发言</button></div>'}
-else if(game.phase==="vote"){note=game.vote_round?"平票 PK：仅可在候选人中重新投票。":"选择一名玩家放逐，也可以弃票。";html=targetSelect(p=>game.vote_round?game.pk_players.includes(p.seat):aliveOthers(p))+'<div class="controlrow"><button onclick="submitVote()">确认投票</button><button onclick="act(\'vote\',{target:null})">弃票</button></div>'}
+else if(game.phase==="pk_speech"){note=game.pk_players.includes(game.you.seat)?"你进入PK，请陈述自己的理由。":"PK候选人正在陈述理由。";html=game.pk_players.includes(game.you.seat)?'<textarea id="speechInput" maxlength="60" placeholder="你的PK陈述，最多60字"></textarea><button onclick="act(\'pk-speak\',{text:$(\'speechInput\').value})">提交PK发言</button>':'<button onclick="act(\'pk-speak\',{skip:true})">继续</button>'}else if(game.phase==="vote"){note=game.vote_round?"平票 PK：仅可在候选人中重新投票。":"选择一名玩家放逐，也可以弃票。";html=targetSelect(p=>game.vote_round?game.pk_players.includes(p.seat):aliveOthers(p))+'<div class="controlrow"><button onclick="submitVote()">确认投票</button><button onclick="act(\'vote\',{target:null})">弃票</button></div>'}
 else if(game.phase==="hunter"){note="你是猎人。你可以选择一名在场玩家发动技能，或放弃。";html=targetSelect(aliveOthers)+'<div class="controlrow"><button onclick="submitTarget(\'hunter\')">开枪</button><button onclick="act(\'hunter\',{target:null})">放弃技能</button></div>'}
 else if(game.phase==="finished"){note="本局结束。结算身份如下：";html='<div>'+game.reveal.map(p=>p.seat+1+'号 '+esc(p.name)+'：'+p.role).join("<br>")+'</div><button onclick="location.reload()">返回酒馆</button>'}
 $("notice").textContent=note;c.innerHTML=html;$("actionTitle").textContent=phaseNames[game.phase]||"行动面板"}
-function submitTarget(kind){const t=$("target")?.value;if(t===""){alert("请先选择玩家");return}act(kind,{target:Number(t),poison_target:Number(t)})}
+function submitTarget(kind){const t=$("target")?.value;if(t===""){alert("请先选择玩家");return}act(kind,{target:Number(t)})}
+function submitPoison(){const t=$("target")?.value;if(t===""){alert("请先选择玩家");return}act("night",{poison_target:Number(t)})}
 function submitVote(){const t=$("target")?.value;act("vote",{target:t===""?null:Number(t)})}
 </script></body></html>
