@@ -43,54 +43,64 @@ def private_ai_action(g,role):
     return random.choice(candidates).seat if candidates else None
 
 def resolve_night(g,human_action):
-    # Resolve all roles simultaneously; public announcements never disclose causes.
     wolves=[p for p in g.alive() if p.role=="狼人"]
-    good=[p for p in g.alive() if p.role!="狼人"]
-    target=None
-    if wolves:
-        if any(p.is_human for p in wolves): target=human_action.get("wolf_target")
-        else: target=human_action.get("wolf_target", g.night_victim)
-        if target is None and not any(p.is_human for p in wolves): target=random.choice(good).seat if good else None
-    wolf_attack_target=target
+    wolf_target=human_action.get("wolf_target",g.night_victim)
+    if wolf_target is None and wolves and not any(p.is_human for p in wolves):
+        candidates=[p for p in g.alive() if p.role!="狼人"]
+        wolf_target=random.choice(candidates).seat if candidates else None
+    if wolf_target is not None:
+        living_target(g,wolf_target,{p.seat for p in wolves})
     seer=next((p for p in g.alive() if p.role=="预言家"),None)
-    if seer and not seer.is_human:
+    if seer and not seer.is_human and "seer_action" not in g.night_actions:
         pool=[p for p in g.alive() if p.seat!=seer.seat]
         if pool:
-            chosen=random.choice(pool); result="狼人" if chosen.role=="狼人" else "好人"
+            chosen=random.choice(pool)
+            result="狼人" if chosen.role=="狼人" else "好人"
             g.seer_results.setdefault(seer.seat,{})[chosen.seat]=result
             g.night_actions["seer_action"]={"seer":seer.name,"target":chosen.name,"result":result}
     witch=next((p for p in g.alive() if p.role=="女巫"),None)
-    antidote=False; poison=None
-    if witch and witch.is_human:
-        antidote=bool(human_action.get("antidote"))
-        poison=human_action.get("poison_target")
-    elif witch:
-        if target is not None and g.witch_antidote and random.random()<0.28: antidote=True
-        if g.witch_poison and random.random()<0.10:
-            wolves_alive=[p for p in g.alive() if p.role=="狼人"]
-            if wolves_alive: poison=wolves_alive[0].seat
-    if antidote and target is not None and g.witch_antidote:
-        g.witch_antidote=False; target=None
+    antidote=bool(human_action.get("antidote"))
+    poison=human_action.get("poison_target")
+    if witch and not witch.is_human:
+        antidote=bool(wolf_target is not None and g.witch_antidote)
+        if g.witch_poison and g.day>1 and random.random()<0.10:
+            living_wolves=[p for p in g.alive() if p.role=="狼人"]
+            poison=random.choice(living_wolves).seat if living_wolves else None
+    if antidote and (not g.witch_antidote or wolf_target is None):
+        antidote=False
+    if antidote: g.witch_antidote=False
     if poison is not None and g.witch_poison:
         living_target(g,poison)
-        g.witch_poison=False; g.player(poison).alive=False
-    if target is not None: g.player(target).alive=False
-    g.night_victim=target
+        g.witch_poison=False
+    else: poison=None
+    deaths=set()
+    if wolf_target is not None and not antidote: deaths.add(wolf_target)
+    if poison is not None: deaths.add(poison)
+    for seat in deaths: g.player(seat).alive=False
+    g.night_victim=wolf_target
+    g.poison_target=poison
     seer_action=g.night_actions.get("seer_action")
-    g.night_history.append({"day":g.day,"wolf_target":g.player(wolf_attack_target).name if wolf_attack_target is not None else None,
-        "antidote":bool(antidote),"poison_target":g.player(poison).name if poison is not None else None,"seer":[seer_action] if seer_action else []})
-    g.judge_line="天亮了。请睁眼。"
-    g.record(g.judge_line)
-    departed=[]
-    if target is not None: departed.append(g.player(target).name)
-    if poison is not None: departed.append(g.player(poison).name)
-    if not departed: g.record("昨夜平安无事。")
+    g.night_history.append({
+        "day":g.day,"wolf_team":[p.name for p in wolves],
+        "wolf_target":g.player(wolf_target).name if wolf_target is not None else None,
+        "antidote":bool(antidote),"witch":witch.name if witch else "女巫",
+        "poison_target":g.player(poison).name if poison is not None else None,
+        "seer":[seer_action] if seer_action else [],
+        "deaths":[{"seat":seat,"name":g.player(seat).name} for seat in sorted(deaths)]
+    })
+    g.dawn_deaths=sorted(deaths)
+    if not deaths:
+        g.judge_line="昨晚是平安夜！"
     else:
-        for name in dict.fromkeys(departed): g.record(f"昨夜，{name}离开了酒馆。")
-    g.record("当前存活玩家："+ "、".join(p.name for p in g.alive()))
-    g.night_actions={}
+        g.judge_line="天亮了。昨夜死去的是："+ "、".join(
+            f"{g.player(seat).seat+1}号 {g.player(seat).name}" for seat in sorted(deaths)
+        )+"。"
+    g.record(g.judge_line)
     g.check_winner()
-    if not g.winner: g.phase="day"; g.night_step=""; g.speeches=[]
+    # This milestone ends at the reveal/recap screen, not daytime discussion.
+    g.phase="dawn"
+    g.night_step=""
+    g.speeches=[]
 
 def ai_vote(g,voter,candidates):
     # Lightweight local agent: wolves avoid teammates; villagers use public speech and suspicion.
@@ -132,6 +142,7 @@ async def start(req:StartRequest):
     GAMES[gid]=g
     g.judge_line="欢迎各位玩家，游戏正式开始，天黑请闭眼。"
     g.record(g.judge_line)
+    g.dawn_deaths=[]
     return g.public_state(g.human_seat)
 @app.get("/api/games/{gid}")
 async def state(gid):
@@ -191,6 +202,15 @@ async def night(gid,req:ActionRequest):
         action.update({"antidote":req.antidote,"poison_target":req.poison_target})
     resolve_night(g,action)
     return g.public_state(me.seat)
+
+@app.post("/api/games/{gid}/reveal")
+async def reveal(gid):
+    g=game_or_404(gid)
+    if g.phase!="dawn": raise HTTPException(400,"当前不是天亮播报阶段。")
+    g.phase="finished"
+    if not g.winner: g.winner="本局复盘"
+    g.record("全员身份公开，进入法官复盘。")
+    return g.public_state(g.human_seat)
 
 @app.post("/api/games/{gid}/speak")
 async def speak(gid,req:ActionRequest):
